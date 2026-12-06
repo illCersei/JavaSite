@@ -24,6 +24,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class GroupApiTest extends GiftApiTestSupport {
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
     @Test void groupsArePrivateAndRequireAuthentication() {
         UUID owner = UUID.randomUUID();
         UUID id = group(owner);
@@ -51,5 +53,28 @@ class GroupApiTest extends GiftApiTestSupport {
         assertThat(call(HttpMethod.PATCH, role, owner, Map.of("role", "OWNER")).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(call(HttpMethod.POST, "/groups/" + id + "/owner", owner, Map.of("userId", member)).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(call(HttpMethod.PATCH, role, owner, Map.of("role", "MEMBER")).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test void expiredAndRevokedInvitesCannotBeUsed() {
+        UUID owner = UUID.randomUUID();
+        UUID id = group(owner);
+        String expired = invite(id, owner, 1);
+        jdbc.update("update group_invite set expires_at=now()-interval '1 hour' where group_id=?", id);
+        assertThat(call(HttpMethod.POST, "/invites/" + expired + "/accept", UUID.randomUUID(), null).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        var result = call(HttpMethod.POST, "/groups/" + id + "/invites", owner, Map.of("validHours", 24, "maxUses", 1)).getBody();
+        assertThat(call(HttpMethod.DELETE, "/groups/" + id + "/invites/" + result.get("id").asText(), owner, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(call(HttpMethod.POST, "/invites/" + result.get("token").asText() + "/accept", UUID.randomUUID(), null).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test void memberRemovalRespectsRolesAndOwnerMustTransferFirst() {
+        UUID owner = UUID.randomUUID(), member = UUID.randomUUID(), admin = UUID.randomUUID();
+        UUID id = group(owner);
+        join(id, owner, member);
+        join(id, owner, admin);
+        assertThat(call(HttpMethod.PATCH, "/groups/" + id + "/members/" + admin + "/role", owner, Map.of("role", "ADMIN")).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(call(HttpMethod.DELETE, "/groups/" + id + "/members/" + admin, member, null).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(call(HttpMethod.DELETE, "/groups/" + id + "/members/" + owner, owner, null).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(call(HttpMethod.DELETE, "/groups/" + id + "/members/" + member, admin, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(call(HttpMethod.GET, "/groups/" + id, member, null).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 }

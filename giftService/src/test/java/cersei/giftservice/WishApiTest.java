@@ -131,4 +131,40 @@ class WishApiTest extends GiftApiTestSupport {
         assertThat(call(HttpMethod.DELETE, "/wishes/" + wish, owner, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(detail(event, owner).get("wishes").isEmpty()).isTrue();
     }
+
+    @Test void leavingFreesActiveReservationsAndRevokesAccessAndOldInvites() {
+        UUID owner = UUID.randomUUID(), giver = UUID.randomUUID(), replacement = UUID.randomUUID();
+        UUID group = group(owner);
+        join(group, owner, giver);
+        join(group, owner, replacement);
+        String oldInvite = invite(group, owner, 10);
+        UUID event = event(group, owner, owner);
+        phase(event, owner, "WISHES_OPEN");
+        UUID wish = wish(event, owner);
+        phase(event, owner, "GIFTING");
+        String path = "/wishes/" + wish + "/reservation";
+        assertThat(call(HttpMethod.PUT, path, giver, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(call(HttpMethod.DELETE, "/groups/" + group + "/members/" + giver, giver, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(call(HttpMethod.GET, "/events/" + event, giver, null).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(call(HttpMethod.PUT, path, giver, null).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(call(HttpMethod.POST, "/invites/" + oldInvite + "/accept", giver, null).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(call(HttpMethod.PUT, path, replacement, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+    }
+
+    @Test void removingRecipientDeletesUnreceivedWishesButRetainsArchivedHistory() {
+        UUID owner = UUID.randomUUID(), recipient = UUID.randomUUID();
+        UUID group = group(owner);
+        join(group, owner, recipient);
+        UUID active = event(group, owner, recipient), archived = event(group, owner, recipient);
+        for (UUID event : List.of(active, archived)) {
+            phase(event, owner, "WISHES_OPEN");
+            UUID wish = wish(event, recipient);
+            phase(event, owner, "GIFTING");
+            assertThat(call(HttpMethod.PUT, "/wishes/" + wish + "/reservation", owner, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        }
+        phase(archived, owner, "ARCHIVED");
+        assertThat(call(HttpMethod.DELETE, "/groups/" + group + "/members/" + recipient, owner, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(detail(active, owner).get("wishes").isEmpty()).isTrue();
+        assertThat(detail(archived, owner).get("wishes").size()).isEqualTo(1);
+    }
 }

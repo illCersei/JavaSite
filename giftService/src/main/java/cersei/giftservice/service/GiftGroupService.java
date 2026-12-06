@@ -15,4 +15,5 @@ public interface GiftGroupService {
     GiftGroupDto acceptInvite(String token, UUID userId);
     void changeRole(UUID groupId, UUID targetId, UUID userId, GroupRole role);
     void transferOwnership(UUID groupId, UUID userId, UUID targetId);
+    void removeMember(UUID groupId, UUID targetId, UUID userId);
 }

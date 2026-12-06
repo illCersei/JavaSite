@@ -42,4 +42,10 @@ public class GiftGroupController {
     public void transfer(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody GroupOwnerChangeDto body) {
         groups.transferOwnership(id, user(jwt), body.getUserId());
     }
+
+    @DeleteMapping("/groups/{id}/members/{target}")
+    @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    public void remove(@PathVariable UUID id, @PathVariable UUID target, @AuthenticationPrincipal Jwt jwt) {
+        groups.removeMember(id, target, user(jwt));
+    }
 }

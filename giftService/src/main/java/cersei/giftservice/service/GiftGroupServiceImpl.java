@@ -24,6 +24,8 @@ public class GiftGroupServiceImpl implements GiftGroupService {
     private final GiftGroupRepository groupRepository;
     private final GroupMemberRepository memberRepository;
     private final GroupInviteRepository inviteRepository;
+    private final GiftWishRepository wishRepository;
+    private final GiftReservationRepository reservationRepository;
     private final GiftAccess access;
     private final SecureRandom random = new SecureRandom();
 
@@ -124,6 +126,28 @@ public class GiftGroupServiceImpl implements GiftGroupService {
         access.requireMember(groupId, userId).setRole(GroupRole.ADMIN);
         memberRepository.flush();
         target.setRole(GroupRole.OWNER);
+    }
+
+    @Override
+    public void removeMember(UUID groupId, UUID targetId, UUID userId) {
+        access.lockGroup(groupId);
+        GroupMember actor = access.requireMember(groupId, userId);
+        GroupMember target = access.requireMember(groupId, targetId);
+        if (target.getRole() == GroupRole.OWNER)
+            throw GiftException.conflict("Сначала передайте владение группой");
+        if (!userId.equals(targetId) && (actor.getRole() == GroupRole.MEMBER
+                || actor.getRole() == GroupRole.ADMIN && target.getRole() == GroupRole.ADMIN))
+            throw GiftException.forbidden();
+        reservationRepository.deleteAll(reservationRepository.findActiveForDepartingMember(groupId, targetId));
+        // Incoming unreceived wishes are removed only from unarchived events.
+        // Received gifts and the archived history remain readable by the group.
+        for (GiftWish wish : wishRepository.findUnreceivedForDepartingMember(groupId, targetId)) {
+            reservationRepository.findById(wish.getId()).ifPresent(reservationRepository::delete);
+            wishRepository.delete(wish);
+        }
+        memberRepository.delete(target);
+        // Otherwise an expelled member could immediately use an old shared link.
+        inviteRepository.findByGroupId(groupId).forEach(invite -> invite.setRevoked(true));
     }
 
     private GiftGroupDto toDto(GiftGroup group) {
