@@ -1,0 +1,17 @@
+$kind: http-request
+url: '{{baseUrl}}/groups'
+method: POST
+order: 1000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Smoke friends"
+    }
+scripts:
+- type: afterResponse
+  code: |-
+    pm.test('Expected 201', () => pm.response.to.have.status(201));
+    pm.collectionVariables.set('groupId', pm.response.json().id);

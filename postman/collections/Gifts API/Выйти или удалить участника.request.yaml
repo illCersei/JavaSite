@@ -1,0 +1,11 @@
+$kind: http-request
+description: Members may leave; ADMIN may remove MEMBER; OWNER may remove non-owner.
+  Owner must transfer first. Frees active outgoing reservations and removes unreceived
+  incoming wishes in unarchived events; archived history retained. Invite links are
+  all revoked to prevent immediate reentry.
+url: '{{baseUrl}}/groups/{{groupId}}/members/{{targetId}}'
+method: DELETE
+order: 9000
+scripts:
+- type: afterResponse
+  code: pm.test('Expected 204', () => pm.response.to.have.status(204));

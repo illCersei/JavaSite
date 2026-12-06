@@ -1,0 +1,8 @@
+$kind: http-request
+description: GIFTING only; only giver; no reservation is idempotent, other giver forbidden.
+url: '{{baseUrl}}/wishes/{{wishId}}/reservation'
+method: DELETE
+order: 15000
+scripts:
+- type: afterResponse
+  code: pm.test('Expected 204', () => pm.response.to.have.status(204));

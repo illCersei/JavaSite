@@ -1,0 +1,8 @@
+$kind: http-request
+description: ''
+url: '{{baseUrl}}/groups/{{groupId}}/invites/{{inviteId}}'
+method: DELETE
+order: 5000
+scripts:
+- type: afterResponse
+  code: pm.test('Expected 204', () => pm.response.to.have.status(204));

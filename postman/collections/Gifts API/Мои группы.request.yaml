@@ -1,0 +1,8 @@
+$kind: http-request
+description: ''
+url: '{{baseUrl}}/groups'
+method: GET
+order: 1000
+scripts:
+- type: afterResponse
+  code: pm.test('Expected 200', () => pm.response.to.have.status(200));

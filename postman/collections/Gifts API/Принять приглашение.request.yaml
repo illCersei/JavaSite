@@ -1,0 +1,9 @@
+$kind: http-request
+description: 'Authenticated. Repeated acceptance by current member does not consume
+  another use. Expired/revoked: 404; exhausted: 409.'
+url: '{{baseUrl}}/invites/{{inviteToken}}/accept'
+method: POST
+order: 6000
+scripts:
+- type: afterResponse
+  code: pm.test('Expected 200', () => pm.response.to.have.status(200));

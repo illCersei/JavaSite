@@ -1,0 +1,18 @@
+$kind: http-request
+url: '{{baseUrl}}/groups/{{groupId}}/invites'
+method: POST
+order: 2000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "validHours": 1,
+      "maxUses": 1
+    }
+scripts:
+- type: afterResponse
+  code: |-
+    pm.test('Expected 201', () => pm.response.to.have.status(201));
+    pm.collectionVariables.set('inviteToken', pm.response.json().token);

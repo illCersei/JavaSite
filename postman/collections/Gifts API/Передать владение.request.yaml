@@ -1,0 +1,16 @@
+$kind: http-request
+description: ''
+url: '{{baseUrl}}/groups/{{groupId}}/owner'
+method: POST
+order: 8000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "userId": "00000000-0000-0000-0000-000000000001"
+    }
+scripts:
+- type: afterResponse
+  code: pm.test('Expected 204', () => pm.response.to.have.status(204));

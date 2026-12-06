@@ -1,0 +1,8 @@
+$kind: http-request
+description: WISHES_OPEN only.
+url: '{{baseUrl}}/wishes/{{wishId}}'
+method: DELETE
+order: 14000
+scripts:
+- type: afterResponse
+  code: pm.test('Expected 204', () => pm.response.to.have.status(204));

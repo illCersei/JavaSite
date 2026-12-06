@@ -1,0 +1,8 @@
+$kind: http-request
+url: '{{baseUrl}}/wishes/{{wishId}}/reservation'
+method: DELETE
+order: 13000
+scripts:
+- type: afterResponse
+  code: |
+    pm.test('Expected 403', () => pm.response.to.have.status(403));

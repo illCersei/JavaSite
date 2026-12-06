@@ -1,0 +1,18 @@
+$kind: http-request
+description: OWNER/ADMIN. Token returned once, only SHA-256 hash stored. Share token
+  privately.
+url: '{{baseUrl}}/groups/{{groupId}}/invites'
+method: POST
+order: 4000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "validHours": 1,
+      "maxUses": 1
+    }
+scripts:
+- type: afterResponse
+  code: pm.test('Expected 201', () => pm.response.to.have.status(201));

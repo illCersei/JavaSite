@@ -1,0 +1,16 @@
+$kind: http-request
+description: Only current event recipients, WISHES_OPEN only.
+url: '{{baseUrl}}/events/{{eventId}}/wishes'
+method: POST
+order: 13000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Example"
+    }
+scripts:
+- type: afterResponse
+  code: pm.test('Expected 201', () => pm.response.to.have.status(201));

@@ -1,0 +1,16 @@
+$kind: http-request
+url: '{{baseUrl}}/events/{{eventId}}/status'
+method: PATCH
+order: 5000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "status": "WISHES_OPEN"
+    }
+scripts:
+- type: afterResponse
+  code: |
+    pm.test('Expected 200', () => pm.response.to.have.status(200));

@@ -1,0 +1,9 @@
+$kind: collection
+description: Isolated end-to-end flow. Run via GIFTS_POSTMAN_TESTS=true mvn -pl giftService
+  -am test. Uses ephemeral test identities, never production JWTs.
+variables:
+  baseUrl: http://localhost:8008/api/v1/gifts
+auth:
+  type: bearer
+  credentials:
+    token: '{{ownerToken}}'

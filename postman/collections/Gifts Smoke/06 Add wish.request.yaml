@@ -1,0 +1,17 @@
+$kind: http-request
+url: '{{baseUrl}}/events/{{eventId}}/wishes'
+method: POST
+order: 6000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Book"
+    }
+scripts:
+- type: afterResponse
+  code: |-
+    pm.test('Expected 201', () => pm.response.to.have.status(201));
+    pm.collectionVariables.set('wishId', pm.response.json().id);

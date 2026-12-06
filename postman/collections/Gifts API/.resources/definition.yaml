@@ -1,0 +1,16 @@
+$kind: collection
+description: 'Requests from gifts.openapi.json. Set bearerToken and resource identifiers
+  for manual calls. Automated flow: Gifts Smoke.'
+variables:
+  baseUrl: http://localhost:8008/api/v1/gifts
+  bearerToken: ''
+  groupId: ''
+  eventId: ''
+  wishId: ''
+  inviteId: ''
+  targetId: ''
+  inviteToken: ''
+auth:
+  type: bearer
+  credentials:
+    token: '{{bearerToken}}'

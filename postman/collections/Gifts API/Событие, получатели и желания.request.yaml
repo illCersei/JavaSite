@@ -1,0 +1,8 @@
+$kind: http-request
+description: ''
+url: '{{baseUrl}}/events/{{eventId}}'
+method: GET
+order: 11000
+scripts:
+- type: afterResponse
+  code: pm.test('Expected 200', () => pm.response.to.have.status(200));

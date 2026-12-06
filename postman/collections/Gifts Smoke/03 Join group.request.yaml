@@ -1,0 +1,12 @@
+$kind: http-request
+url: '{{baseUrl}}/invites/{{inviteToken}}/accept'
+method: POST
+order: 3000
+auth:
+  type: bearer
+  credentials:
+    token: '{{giverToken}}'
+scripts:
+- type: afterResponse
+  code: |
+    pm.test('Expected 200', () => pm.response.to.have.status(200));

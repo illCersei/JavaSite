@@ -1,0 +1,17 @@
+$kind: http-request
+description: Full replacement of editable fields; WISHES_OPEN only. No booking-dependent
+  errors.
+url: '{{baseUrl}}/wishes/{{wishId}}'
+method: PUT
+order: 14000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Example"
+    }
+scripts:
+- type: afterResponse
+  code: pm.test('Expected 200', () => pm.response.to.have.status(200));
