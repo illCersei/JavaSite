@@ -32,3 +32,6 @@ metrics:
   password: ${METRICS_PASSWORD}
 jwt:
   secret: ${JWT_SECRET}
+logging:
+  file:
+    name: logs/gifts.log

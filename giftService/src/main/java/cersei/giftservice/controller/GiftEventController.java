@@ -10,12 +10,17 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
-import static cersei.giftservice.controller.GiftPrincipal.user;
+import static cersei.giftservice.jwt.JwtUserExtractor.user;
 
 @RestController
 @RequiredArgsConstructor
 public class GiftEventController {
     private final GiftEventService eventService;
+
+    @GetMapping("/events/{id}")
+    public GiftEventDetailDto get(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+        return eventService.getEventDetail(id, user(jwt));
+    }
 
     @PostMapping("/groups/{id}/events")
     @ResponseStatus(HttpStatus.CREATED)

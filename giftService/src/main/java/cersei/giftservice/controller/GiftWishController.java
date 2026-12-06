@@ -1,7 +1,6 @@
 package cersei.giftservice.controller;
 
 import cersei.giftservice.dto.*;
-import cersei.giftservice.service.GiftEventService;
 import cersei.giftservice.service.GiftWishService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -10,20 +9,12 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import java.util.UUID;
-import static cersei.giftservice.controller.GiftPrincipal.user;
+import static cersei.giftservice.jwt.JwtUserExtractor.user;
 
 @RestController
 @RequiredArgsConstructor
 public class GiftWishController {
     private final GiftWishService wishService;
-    private final GiftEventService eventService;
-
-    @GetMapping("/events/{id}")
-    public GiftEventDetailDto getEvent(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
-        UUID userId = user(jwt);
-        return new GiftEventDetailDto(eventService.getEvent(id, userId), eventService.getRecipients(id, userId),
-                wishService.getWishes(id, userId));
-    }
 
     @PostMapping("/events/{id}/wishes")
     @ResponseStatus(HttpStatus.CREATED)

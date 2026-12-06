@@ -8,7 +8,6 @@ import org.springframework.data.jpa.repository.Query;
 import java.util.UUID;
 import java.util.Optional;
 import java.util.List;
-import java.util.Collection;
 
 public interface GiftGroupRepository extends JpaRepository<GiftGroup, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)

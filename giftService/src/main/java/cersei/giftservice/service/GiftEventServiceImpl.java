@@ -17,6 +17,7 @@ public class GiftEventServiceImpl implements GiftEventService {
     private final GiftEventRepository eventRepository;
     private final EventRecipientRepository recipientRepository;
     private final GiftAccess access;
+    private final GiftWishService wishService;
 
     @Override
     public GiftEventDto createEvent(UUID groupId, UUID userId, GiftEventCreateDto dto) {
@@ -51,6 +52,13 @@ public class GiftEventServiceImpl implements GiftEventService {
         GiftEvent event = eventRepository.findById(eventId).orElseThrow(GiftException::missing);
         access.requireMember(event.getGroupId(), userId);
         return toDto(event);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public GiftEventDetailDto getEventDetail(UUID eventId, UUID userId) {
+        return new GiftEventDetailDto(getEvent(eventId, userId), getRecipients(eventId, userId),
+                wishService.getWishes(eventId, userId));
     }
 
     @Override

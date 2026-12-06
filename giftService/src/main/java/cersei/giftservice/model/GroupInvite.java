@@ -5,11 +5,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.NoArgsConstructor;
 import java.util.UUID;
-import java.util.List;
-import java.util.Set;
-import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.math.BigDecimal;
 
 @Entity
 @Table(name = "group_invite")
