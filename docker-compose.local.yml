@@ -275,6 +275,30 @@ services:
     volumes:
       - ./logs/octopus:/app/logs
 
+  gift-service:
+    build:
+      context: .
+      dockerfile: giftService/Dockerfile
+    container_name: gift-service
+    restart: on-failure
+    ports:
+      - "${GIFT_SERVER_PORT:-8008}:${SERVER_PORT}"
+      - "${GIFT_MONITORING_PORT:-10008}:${MONITORING_PORT}"
+    environment:
+      METRICS_USERNAME: ${METRICS_USERNAME}
+      METRICS_PASSWORD: ${METRICS_PASSWORD}
+      MONITORING_PORT: ${MONITORING_PORT}
+      SERVER_PORT: ${SERVER_PORT}
+      JWT_SECRET: ${JWT_SECRET}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:${DB_PORT}/gift_db
+      SPRING_DATASOURCE_USERNAME: ${DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./logs/gifts:/app/logs
+
   fight-service:
     build:
       context: .

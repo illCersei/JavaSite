@@ -43,6 +43,14 @@ scrape_configs:
     static_configs:
       - targets: ["octopus-service:9000"]
 
+  - job_name: "gift-service"
+    metrics_path: /actuator/prometheus
+    basic_auth:
+      username: ${METRICS_USERNAME}
+      password: ${METRICS_PASSWORD}
+    static_configs:
+      - targets: ["gift-service:9000"]
+
   - job_name: "fight-service"
     metrics_path: /metrics
     basic_auth:

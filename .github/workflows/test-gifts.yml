@@ -1,0 +1,37 @@
+name: Test Gifts Service
+
+on:
+  push:
+    branches: [tests]
+    paths:
+      - 'giftService/**'
+      - 'common/**'
+      - 'pom.xml'
+      - '.github/workflows/test-gifts.yml'
+  pull_request:
+    paths:
+      - 'giftService/**'
+      - 'common/**'
+      - 'pom.xml'
+      - '.github/workflows/test-gifts.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Run HTTP integration tests with isolated PostgreSQL
+        run: mvn -B verify -pl giftService -am
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gifts-test-reports
+          path: giftService/target/surefire-reports/

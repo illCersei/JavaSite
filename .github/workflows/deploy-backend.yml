@@ -9,6 +9,7 @@ on:
       - 'testApi/**'
       - 'wallet/**'
       - 'octopusService/**'
+      - 'giftService/**'
       - 'fightService/**'
       - 'monitoring/**'
       - 'pom.xml'
@@ -33,6 +34,7 @@ jobs:
       testApi: ${{ steps.filter.outputs.testApi }}
       wallet: ${{ steps.filter.outputs.wallet }}
       octopusService: ${{ steps.filter.outputs.octopusService }}
+      giftService: ${{ steps.filter.outputs.giftService }}
       fightService: ${{ steps.filter.outputs.fightService }}
     steps:
       - uses: actions/checkout@v4
@@ -56,6 +58,10 @@ jobs:
             octopusService:
               - 'octopusService/**'
               - 'pom.xml'
+            giftService:
+              - 'giftService/**'
+              - 'common/**'
+              - 'pom.xml'
             fightService:
               - 'fightService/**'
 
@@ -73,7 +79,7 @@ jobs:
           cache: maven
 
       - name: Run backend tests
-        run: mvn -B test -pl auth,profile,testApi,wallet,octopusService -am
+        run: mvn -B test -pl auth,profile,testApi,wallet,octopusService,giftService -am
 
       - name: Upload test reports
         if: always()
@@ -103,7 +109,7 @@ jobs:
           cache: maven
 
       - name: Build backend jars
-        run: mvn -B package -DskipTests -pl auth,profile,testApi,wallet,octopusService -am
+        run: mvn -B package -DskipTests -pl auth,profile,testApi,wallet,octopusService,giftService -am
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -169,6 +175,17 @@ jobs:
           tags: |
             ghcr.io/${{ env.OWNER_LC }}/octopus-service:main
             ghcr.io/${{ env.OWNER_LC }}/octopus-service:sha-${{ github.sha }}
+
+      - name: Build and push gift-service image
+        if: github.event_name == 'workflow_dispatch' || needs.detect.outputs.giftService == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: giftService/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ env.OWNER_LC }}/gift-service:main
+            ghcr.io/${{ env.OWNER_LC }}/gift-service:sha-${{ github.sha }}
 
       - name: Build and push fight-service image
         if: github.event_name == 'workflow_dispatch' || needs.detect.outputs.fightService == 'true'
@@ -296,12 +313,12 @@ jobs:
           ssh -T -i ~/.ssh/id_ed25519 -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" <<EOF
           set -euo pipefail
           cd "$REMOTE_PATH"
-          mkdir -p logs/auth logs/profile logs/test-api logs/wallet logs/octopus
+          mkdir -p logs/auth logs/profile logs/test-api logs/wallet logs/octopus logs/gifts
           chmod -R 777 logs
           echo "$GHCR_PULL_TOKEN" | docker login ghcr.io -u "$GHCR_PULL_USERNAME" --password-stdin
           docker compose -f docker-compose.backend.yml up -d redis rabbitmq kafka
-          docker compose -f docker-compose.backend.yml pull auth-service test-api profile-service wallet-service octopus-service fight-service
-          docker compose -f docker-compose.backend.yml up -d auth-service test-api profile-service wallet-service octopus-service fight-service
+          docker compose -f docker-compose.backend.yml pull auth-service test-api profile-service wallet-service octopus-service fight-service gift-service
+          docker compose -f docker-compose.backend.yml up -d auth-service test-api profile-service wallet-service octopus-service fight-service gift-service
           docker compose -f docker-compose.backend.yml ps
           EOF
 
@@ -315,7 +332,7 @@ jobs:
           ssh -T -i ~/.ssh/id_ed25519 -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" <<EOF
           set -euo pipefail
           cd "$REMOTE_PATH"
-          services="auth-service test-api profile-service wallet-service octopus-service fight-service"
+          services="auth-service test-api profile-service wallet-service octopus-service fight-service gift-service"
           for i in \$(seq 1 36); do
             unhealthy=""
             for s in \$services; do

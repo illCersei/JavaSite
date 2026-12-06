@@ -218,6 +218,30 @@ services:
         aliases:
           - octopus-service
 
+  gift-service:
+    image: ghcr.io/illcersei/gift-service:main
+    restart: always
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${GIFT_SERVER_PORT:-8008}:${SERVER_PORT}"
+    environment:
+      METRICS_USERNAME: ${METRICS_USERNAME}
+      METRICS_PASSWORD: ${METRICS_PASSWORD}
+      MONITORING_PORT: ${MONITORING_PORT}
+      SERVER_PORT: ${SERVER_PORT}
+      JWT_SECRET: ${JWT_SECRET}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://${DB_HOST}:${DB_PORT}/gift_db
+      SPRING_DATASOURCE_USERNAME: ${DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./logs/gifts:/app/logs
+    networks:
+      default:
+      monitoring_net:
+        aliases:
+          - gift-service
+
   fight-service:
     image: ghcr.io/illcersei/fight-service:main
     restart: always
