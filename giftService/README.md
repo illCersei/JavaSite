@@ -102,8 +102,17 @@ mvn -pl giftService spring-boot:run -Dspring-boot.run.profiles=local
 Сервис включён в `docker-compose.local.yml` и `docker-compose.backend.yml`.
 
 Для нового локального тома `sql/00-create-databases.sql` создаёт `gift_db`.
-Для уже существующей PostgreSQL базу `gift_db` нужно создать отдельно с владельцем
-`DB_USER`: init-скрипты повторно не выполняются. Существующий том удалять не нужно.
+В обоих локальных Compose-файлах сервис `gift-db-init` также запускает
+`sql/01-create-gift-database.sql` после готовности PostgreSQL. Поэтому база
+создаётся и на существующем томе, а `gift-service` ждёт успешного завершения
+инициализации. Уже существующая `gift_db` и другие базы не изменяются.
+Владельцем новой базы становится `DB_USER`. Повторный запуск безопасен.
+
+Локальные файловые логи gift-сервиса хранятся в Docker-томе `gift_logs`,
+который получает владельца `app` из образа. Каталог `./logs/gifts`, созданный
+Docker от root, для него не используется. Вывод контейнера доступен через
+`docker compose --env-file .env.local -f docker-compose.local.yml logs gift-service`.
+
 На сервере перед первым деплоем также нужны `gift_db` и маршрут reverse proxy
 `/api/v1/gifts/` на порт `8008`. Эти изменения на работающем сервере не выполнялись.
 

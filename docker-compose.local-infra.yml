@@ -18,6 +18,22 @@ services:
       - postgres_local_data:/var/lib/postgresql/data
       - ./sql:/docker-entrypoint-initdb.d:ro
 
+  gift-db-init:
+    image: postgres:16-alpine
+    restart: "no"
+    environment:
+      PGHOST: postgres
+      PGPORT: 5432
+      PGUSER: ${DB_USER}
+      PGPASSWORD: ${DB_PASSWORD}
+      PGDATABASE: postgres
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/init-gift-db.sql"]
+    volumes:
+      - ./sql/01-create-gift-database.sql:/init-gift-db.sql:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   redis:
     image: redis:7-alpine
     container_name: redis_local

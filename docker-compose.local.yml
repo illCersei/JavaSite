@@ -275,6 +275,22 @@ services:
     volumes:
       - ./logs/octopus:/app/logs
 
+  gift-db-init:
+    image: postgres:16-alpine
+    restart: "no"
+    environment:
+      PGHOST: postgres
+      PGPORT: ${DB_PORT}
+      PGUSER: ${DB_USER}
+      PGPASSWORD: ${DB_PASSWORD}
+      PGDATABASE: postgres
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/init-gift-db.sql"]
+    volumes:
+      - ./sql/01-create-gift-database.sql:/init-gift-db.sql:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   gift-service:
     build:
       context: .
@@ -294,10 +310,10 @@ services:
       SPRING_DATASOURCE_USERNAME: ${DB_USER}
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
     depends_on:
-      postgres:
-        condition: service_healthy
+      gift-db-init:
+        condition: service_completed_successfully
     volumes:
-      - ./logs/gifts:/app/logs
+      - gift_logs:/app/logs
 
   fight-service:
     build:
@@ -320,6 +336,7 @@ services:
         condition: service_healthy
 
 volumes:
+  gift_logs:
   postgres_data:
   redis_data:
   rabbitmq_data:
