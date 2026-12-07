@@ -1,0 +1,21 @@
+$kind: http-request
+description: "Isolated test data only. Group and event management regression."
+url: '{{baseUrl}}/events/{{eventId}}/recipients'
+method: PUT
+order: 25000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "recipientIds": [
+        "{{ownerId}}",
+        "{{giverId}}"
+      ]
+    }
+scripts:
+- type: afterResponse
+  code: |-
+    pm.test('Expected 200', () => pm.response.to.have.status(200));
+    pm.test('Wishes do not revive', () => pm.expect(pm.response.json().wishes).to.eql([]));

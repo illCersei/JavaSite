@@ -1,0 +1,18 @@
+$kind: http-request
+description: "Isolated test data only. Group and event management regression."
+url: '{{baseUrl}}/groups/{{groupId}}'
+method: PUT
+order: 19000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Близкие"
+    }
+scripts:
+- type: afterResponse
+  code: |-
+    pm.test('Expected 200', () => pm.response.to.have.status(200));
+    pm.test('Group renamed', () => pm.expect(pm.response.json().name).to.eql('Близкие'));

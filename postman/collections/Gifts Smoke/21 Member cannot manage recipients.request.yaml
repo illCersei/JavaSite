@@ -1,0 +1,21 @@
+$kind: http-request
+description: "Isolated test data only. Group and event management regression."
+url: '{{baseUrl}}/events/{{eventId}}/recipients'
+method: PUT
+order: 21000
+auth:
+  type: bearer
+  credentials:
+    token: '{{giverToken}}'
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "recipientIds": []
+    }
+scripts:
+- type: afterResponse
+  code: |-
+    pm.test('Expected 403', () => pm.response.to.have.status(403));

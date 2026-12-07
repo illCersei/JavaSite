@@ -1,0 +1,9 @@
+$kind: http-request
+description: "OWNER/ADMIN. Убирает человека из события, его желания и брони на них. Участником группы он остаётся. Повтор безопасен."
+url: '{{baseUrl}}/events/{{eventId}}/recipients/{{targetId}}'
+method: DELETE
+order: 25000
+scripts:
+- type: afterResponse
+  code: |-
+    pm.test('Expected 204', () => pm.response.to.have.status(204));

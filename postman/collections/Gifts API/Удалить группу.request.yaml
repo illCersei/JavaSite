@@ -1,0 +1,9 @@
+$kind: http-request
+description: "Только OWNER. Удаляет все события, желания, брони, приглашения и участников группы."
+url: '{{baseUrl}}/groups/{{groupId}}'
+method: DELETE
+order: 21000
+scripts:
+- type: afterResponse
+  code: |-
+    pm.test('Expected 204', () => pm.response.to.have.status(204));

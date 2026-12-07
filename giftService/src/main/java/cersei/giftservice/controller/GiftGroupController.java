@@ -38,6 +38,18 @@ public class GiftGroupController {
         return groups.getMembers(id, user(jwt));
     }
 
+    @PutMapping("/groups/{id}")
+    public GiftGroupDto update(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt,
+                               @Valid @RequestBody GiftGroupUpdateDto body) {
+        return groups.updateGroup(id, user(jwt), body);
+    }
+
+    @DeleteMapping("/groups/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+        groups.deleteGroup(id, user(jwt));
+    }
+
     @PostMapping("/groups/{id}/invites")
     @ResponseStatus(HttpStatus.CREATED)
     public GroupInviteDto invite(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody GroupInviteCreateDto body) {

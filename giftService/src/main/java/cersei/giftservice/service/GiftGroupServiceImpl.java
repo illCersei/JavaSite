@@ -26,6 +26,8 @@ public class GiftGroupServiceImpl implements GiftGroupService {
     private final GroupInviteRepository inviteRepository;
     private final GiftWishRepository wishRepository;
     private final GiftReservationRepository reservationRepository;
+    private final GiftEventRepository eventRepository;
+    private final EventRecipientRepository recipientRepository;
     private final GiftAccess access;
     private final SecureRandom random = new SecureRandom();
 
@@ -41,6 +43,23 @@ public class GiftGroupServiceImpl implements GiftGroupService {
         owner.setRole(GroupRole.OWNER);
         memberRepository.save(owner);
         return toDto(group);
+    }
+
+    @Override
+    public GiftGroupDto updateGroup(UUID groupId, UUID userId, GiftGroupUpdateDto dto) {
+        access.lockGroup(groupId);
+        access.requireAdmin(groupId, userId);
+        GiftGroup group = groupRepository.findById(groupId).orElseThrow(GiftException::missing);
+        group.setName(dto.getName().trim());
+        return toDto(group);
+    }
+
+    @Override
+    public void deleteGroup(UUID groupId, UUID userId) {
+        access.lockGroup(groupId);
+        access.requireOwner(groupId, userId);
+        // Database foreign keys cascade to all records belonging to the group.
+        groupRepository.deleteById(groupId);
     }
 
     @Override
@@ -104,6 +123,14 @@ public class GiftGroupServiceImpl implements GiftGroupService {
         member.setGroupId(groupId);
         member.setUserId(userId);
         memberRepository.save(member);
+        for (GiftEvent event : eventRepository.findByGroupIdOrderByCreatedAtAscIdAsc(groupId)) {
+            if (recipientRepository.countByEventId(event.getId()) >= 200)
+                throw GiftException.conflict("В одном из событий уже 200 получателей. Обратитесь к администратору группы");
+            EventRecipient recipient = new EventRecipient();
+            recipient.setEventId(event.getId());
+            recipient.setUserId(userId);
+            recipientRepository.save(recipient);
+        }
         return toDto(groupRepository.findById(groupId).orElseThrow(GiftException::missing));
     }
 
@@ -143,6 +170,10 @@ public class GiftGroupServiceImpl implements GiftGroupService {
         for (GiftWish wish : wishRepository.findForDepartingMember(groupId, targetId)) {
             reservationRepository.findById(wish.getId()).ifPresent(reservationRepository::delete);
             wishRepository.delete(wish);
+        }
+        wishRepository.flush();
+        for (GiftEvent event : eventRepository.findByGroupIdOrderByCreatedAtAscIdAsc(groupId)) {
+            recipientRepository.findByEventIdAndUserId(event.getId(), targetId).ifPresent(recipientRepository::delete);
         }
         memberRepository.delete(target);
         // Otherwise an expelled member could immediately use an old shared link.

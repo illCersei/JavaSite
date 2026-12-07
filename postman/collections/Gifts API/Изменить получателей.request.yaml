@@ -1,0 +1,19 @@
+$kind: http-request
+description: "OWNER/ADMIN. Атомарно заменить состав, от 0 до 200 человек. Желания исключённых и брони на них удаляются только в этом событии."
+url: '{{baseUrl}}/events/{{eventId}}/recipients'
+method: PUT
+order: 24000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "recipientIds": [
+        "{{targetId}}"
+      ]
+    }
+scripts:
+- type: afterResponse
+  code: |-
+    pm.test('Expected 200', () => pm.response.to.have.status(200));

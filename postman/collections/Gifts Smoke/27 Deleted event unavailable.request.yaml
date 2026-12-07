@@ -1,0 +1,9 @@
+$kind: http-request
+description: "Isolated test data only. Group and event management regression."
+url: '{{baseUrl}}/events/{{eventId}}'
+method: GET
+order: 27000
+scripts:
+- type: afterResponse
+  code: |-
+    pm.test('Expected 404', () => pm.response.to.have.status(404));

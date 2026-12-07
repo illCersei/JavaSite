@@ -1,0 +1,9 @@
+$kind: http-request
+description: "Isolated test data only. Group and event management regression."
+url: '{{baseUrl}}/events/{{eventId}}/recipients/{{giverId}}'
+method: DELETE
+order: 23000
+scripts:
+- type: afterResponse
+  code: |-
+    pm.test('Expected 204', () => pm.response.to.have.status(204));

@@ -7,6 +7,8 @@ import java.util.UUID;
 
 public interface GiftGroupService {
     GiftGroupDto createGroup(UUID userId, GiftGroupCreateDto dto);
+    GiftGroupDto updateGroup(UUID groupId, UUID userId, GiftGroupUpdateDto dto);
+    void deleteGroup(UUID groupId, UUID userId);
     List<GiftGroupDto> getGroups(UUID userId);
     GiftGroupDto getGroup(UUID groupId, UUID userId);
     List<GroupMemberDto> getMembers(UUID groupId, UUID userId);

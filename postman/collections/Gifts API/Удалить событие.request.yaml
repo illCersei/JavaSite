@@ -1,0 +1,9 @@
+$kind: http-request
+description: "OWNER/ADMIN. Удаляет событие, его желания и брони."
+url: '{{baseUrl}}/events/{{eventId}}'
+method: DELETE
+order: 23000
+scripts:
+- type: afterResponse
+  code: |-
+    pm.test('Expected 204', () => pm.response.to.have.status(204));

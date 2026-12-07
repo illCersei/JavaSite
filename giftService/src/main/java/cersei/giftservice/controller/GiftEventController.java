@@ -34,9 +34,33 @@ public class GiftEventController {
         return eventService.getEvents(id, user(jwt));
     }
 
+    @PutMapping("/events/{id}")
+    public GiftEventDto update(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt,
+                               @Valid @RequestBody GiftEventUpdateDto dto) {
+        return eventService.updateEvent(id, user(jwt), dto);
+    }
+
+    @DeleteMapping("/events/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+        eventService.deleteEvent(id, user(jwt));
+    }
+
     @PostMapping("/events/{id}/recipients")
     public GiftEventDetailDto addRecipients(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt,
                                            @Valid @RequestBody EventRecipientsAddDto dto) {
         return eventService.addRecipients(id, user(jwt), dto);
+    }
+
+    @PutMapping("/events/{id}/recipients")
+    public GiftEventDetailDto updateRecipients(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt,
+                                               @Valid @RequestBody EventRecipientsUpdateDto dto) {
+        return eventService.updateRecipients(id, user(jwt), dto);
+    }
+
+    @DeleteMapping("/events/{id}/recipients/{target}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeRecipient(@PathVariable UUID id, @PathVariable UUID target, @AuthenticationPrincipal Jwt jwt) {
+        eventService.removeRecipient(id, target, user(jwt));
     }
 }

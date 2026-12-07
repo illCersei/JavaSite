@@ -1,0 +1,17 @@
+$kind: http-request
+description: "OWNER/ADMIN. Изменить название группы."
+url: '{{baseUrl}}/groups/{{groupId}}'
+method: PUT
+order: 20000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Близкие"
+    }
+scripts:
+- type: afterResponse
+  code: |-
+    pm.test('Expected 200', () => pm.response.to.have.status(200));

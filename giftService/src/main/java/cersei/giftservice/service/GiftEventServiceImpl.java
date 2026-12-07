@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -37,6 +38,20 @@ public class GiftEventServiceImpl implements GiftEventService {
             recipientRepository.save(recipient);
         }
         return toDto(event);
+    }
+
+    @Override
+    public GiftEventDto updateEvent(UUID eventId, UUID userId, GiftEventUpdateDto dto) {
+        GiftEvent event = lockEventForAdmin(eventId, userId);
+        event.setTitle(dto.getTitle().trim());
+        event.setDescription(dto.getDescription());
+        event.setEventDate(dto.getEventDate());
+        return toDto(event);
+    }
+
+    @Override
+    public void deleteEvent(UUID eventId, UUID userId) {
+        eventRepository.delete(lockEventForAdmin(eventId, userId));
     }
 
     @Override
@@ -70,9 +85,7 @@ public class GiftEventServiceImpl implements GiftEventService {
 
     @Override
     public GiftEventDetailDto addRecipients(UUID eventId, UUID userId, EventRecipientsAddDto dto) {
-        UUID groupId = eventRepository.findGroupId(eventId).orElseThrow(GiftException::missing);
-        access.lockGroup(groupId);
-        access.requireAdmin(groupId, userId);
+        UUID groupId = lockEventForAdmin(eventId, userId).getGroupId();
         dto.getRecipientIds().forEach(id -> access.requireMember(groupId, id));
         var existing = recipientRepository.findByEventIdOrderByUserIdAsc(eventId).stream()
                 .map(EventRecipient::getUserId).collect(java.util.stream.Collectors.toSet());
@@ -86,6 +99,43 @@ public class GiftEventServiceImpl implements GiftEventService {
             recipientRepository.save(recipient);
         }
         return getEventDetail(eventId, userId);
+    }
+
+    @Override
+    public GiftEventDetailDto updateRecipients(UUID eventId, UUID userId, EventRecipientsUpdateDto dto) {
+        UUID groupId = lockEventForAdmin(eventId, userId).getGroupId();
+        Set<UUID> requested = dto.getRecipientIds();
+        // Validate the entire selection before removing wishes or changing recipients.
+        requested.forEach(id -> access.requireMember(groupId, id));
+        List<EventRecipient> existing = recipientRepository.findByEventIdOrderByUserIdAsc(eventId);
+        Set<UUID> existingIds = existing.stream().map(EventRecipient::getUserId)
+                .collect(java.util.stream.Collectors.toSet());
+        existing.stream().filter(r -> !requested.contains(r.getUserId())).forEach(recipientRepository::delete);
+        // Deleting recipients cascades to their wishes and reservations in this event.
+        recipientRepository.flush();
+        for (UUID id : requested) {
+            if (!existingIds.contains(id)) {
+                EventRecipient recipient = new EventRecipient();
+                recipient.setEventId(eventId);
+                recipient.setUserId(id);
+                recipientRepository.save(recipient);
+            }
+        }
+        return getEventDetail(eventId, userId);
+    }
+
+    @Override
+    public void removeRecipient(UUID eventId, UUID targetId, UUID userId) {
+        lockEventForAdmin(eventId, userId);
+        recipientRepository.findByEventIdAndUserId(eventId, targetId).ifPresent(recipientRepository::delete);
+    }
+
+    private GiftEvent lockEventForAdmin(UUID eventId, UUID userId) {
+        UUID groupId = eventRepository.findGroupId(eventId).orElseThrow(GiftException::missing);
+        access.lockGroup(groupId);
+        access.requireAdmin(groupId, userId);
+        // Re-read after locking: another request may have deleted the event.
+        return eventRepository.findById(eventId).orElseThrow(GiftException::missing);
     }
 
     private GiftEventDto toDto(GiftEvent event) {

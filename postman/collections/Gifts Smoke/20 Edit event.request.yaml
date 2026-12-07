@@ -1,0 +1,20 @@
+$kind: http-request
+description: "Isolated test data only. Group and event management regression."
+url: '{{baseUrl}}/events/{{eventId}}'
+method: PUT
+order: 20000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Обновлённое событие",
+      "eventDate": "2027-02-02",
+      "description": "Детали"
+    }
+scripts:
+- type: afterResponse
+  code: |-
+    pm.test('Expected 200', () => pm.response.to.have.status(200));
+    pm.test('Event edited', () => pm.expect(pm.response.json().eventDate).to.eql('2027-02-02'));
