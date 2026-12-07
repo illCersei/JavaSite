@@ -1,8 +1,10 @@
 $kind: http-request
-description: GIFTING only; only giver; no reservation is idempotent, other giver forbidden.
+description: Group members only; recipient always forbidden regardless of booking
+  existence. Only giver may cancel; no reservation returns 204. Received gifts cannot
+  be cancelled.
 url: '{{baseUrl}}/wishes/{{wishId}}/reservation'
 method: DELETE
-order: 15000
+order: 14000
 scripts:
 - type: afterResponse
   code: pm.test('Expected 204', () => pm.response.to.have.status(204));

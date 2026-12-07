@@ -1,6 +1,6 @@
 $kind: http-request
-description: OWNER/ADMIN. All recipients must be current group members. Initially
-  DRAFT.
+description: OWNER/ADMIN. All recipients must be current group members. Wishes and
+  bookings are available immediately. Recipients can be added later.
 url: '{{baseUrl}}/groups/{{groupId}}/events'
 method: POST
 order: 10000

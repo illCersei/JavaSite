@@ -21,6 +21,7 @@ class PostmanApiTest extends GiftApiTestSupport {
         Files.writeString(environment, json.writeValueAsString(Map.of("name", "Ephemeral Gifts Test", "values", List.of(
                 Map.of("key", "baseUrl", "value", "http://localhost:" + port + "/api/v1/gifts"),
                 Map.of("key", "ownerId", "value", owner.toString()),
+                Map.of("key", "giverId", "value", giver.toString()),
                 Map.of("key", "ownerToken", "value", token(owner.toString())),
                 Map.of("key", "giverToken", "value", token(giver.toString()))))));
         Path repository = Path.of(System.getProperty("user.dir")).toAbsolutePath();

@@ -1,7 +1,7 @@
 $kind: http-request
 url: '{{baseUrl}}/events/{{eventId}}'
 method: GET
-order: 12000
+order: 15000
 auth:
   type: bearer
   credentials:
@@ -10,4 +10,4 @@ scripts:
 - type: afterResponse
   code: |-
     pm.test('Expected 200', () => pm.response.to.have.status(200));
-    pm.test('Own reservation', () => pm.expect(pm.response.json().wishes[0].reservationStatus).to.eql('RESERVED_BY_ME'));
+    pm.test('Edited gift is available', () => pm.expect(pm.response.json().wishes.find(w => w.id === pm.collectionVariables.get('wishId')).reservationStatus).to.eql('AVAILABLE'));

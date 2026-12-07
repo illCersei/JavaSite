@@ -1,7 +1,7 @@
 $kind: http-request
 url: '{{baseUrl}}/events/{{eventId}}'
 method: GET
-order: 8000
+order: 6000
 scripts:
 - type: afterResponse
   code: |-

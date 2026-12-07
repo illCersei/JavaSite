@@ -1,16 +1,18 @@
 $kind: http-request
-description: Full replacement of editable fields; WISHES_OPEN only. No booking-dependent
-  errors.
+description: Recipient only. Received gifts cannot be edited or deleted. PUT fully
+  replaces editable fields and releases any existing reservation; the response never
+  reveals a booking.
 url: '{{baseUrl}}/wishes/{{wishId}}'
 method: PUT
-order: 14000
+order: 13000
 headers:
   Content-Type: application/json
 body:
   type: json
   content: |-
     {
-      "title": "Example"
+      "title": "Example",
+      "url": "https://example.com/product"
     }
 scripts:
 - type: afterResponse

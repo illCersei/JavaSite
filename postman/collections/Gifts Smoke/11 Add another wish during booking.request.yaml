@@ -1,17 +1,17 @@
 $kind: http-request
 url: '{{baseUrl}}/events/{{eventId}}/wishes'
 method: POST
-order: 6000
+order: 11000
 headers:
   Content-Type: application/json
 body:
   type: json
   content: |-
     {
-      "title": "Book"
+      "title": "Board game",
+      "url": "https://example.com/game"
     }
 scripts:
 - type: afterResponse
-  code: |-
+  code: |
     pm.test('Expected 201', () => pm.response.to.have.status(201));
-    pm.collectionVariables.set('wishId', pm.response.json().id);

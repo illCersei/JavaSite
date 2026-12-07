@@ -14,6 +14,7 @@ public class GiftWishSaveDto {
     @NotBlank @Size(max = 150)
     private String title;
 
+    @NotBlank
     @Pattern(regexp = "^https://[^\\s]+$") @org.hibernate.validator.constraints.URL(protocol = "https") @Size(max = 2000)
     private String url;
 

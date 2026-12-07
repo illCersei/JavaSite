@@ -17,7 +17,7 @@ public class GiftAccessImpl implements GiftAccess {
     private final GiftGroupRepository groupRepository;
     private final GroupMemberRepository memberRepository;
 
-    // Every write takes this lock first, including membership and event phase
+    // Every write takes this lock first, including membership and recipient
     // changes. Permission checks and changes therefore share one transaction.
     @Override
     @Transactional(propagation = Propagation.MANDATORY)

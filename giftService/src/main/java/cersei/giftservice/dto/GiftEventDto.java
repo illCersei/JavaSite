@@ -23,7 +23,5 @@ public class GiftEventDto {
 
     private LocalDate eventDate;
 
-    private GiftEventStatus status;
-
     private OffsetDateTime createdAt;
 }

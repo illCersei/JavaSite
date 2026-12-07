@@ -1,0 +1,21 @@
+$kind: http-request
+url: '{{baseUrl}}/events/{{eventId}}/wishes'
+method: POST
+order: 13000
+auth:
+  type: bearer
+  credentials:
+    token: '{{giverToken}}'
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Tea",
+      "url": "https://example.com/tea"
+    }
+scripts:
+- type: afterResponse
+  code: |
+    pm.test('Expected 201', () => pm.response.to.have.status(201));

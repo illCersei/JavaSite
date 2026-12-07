@@ -1,0 +1,19 @@
+$kind: http-request
+description: OWNER/ADMIN only. Add current group members at any time, up to 200 recipients
+  total. Existing recipients are not duplicated; validation is atomic.
+url: '{{baseUrl}}/events/{{eventId}}/recipients'
+method: POST
+order: 16000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "recipientIds": [
+        "{{targetId}}"
+      ]
+    }
+scripts:
+- type: afterResponse
+  code: pm.test('Expected 200', () => pm.response.to.have.status(200));

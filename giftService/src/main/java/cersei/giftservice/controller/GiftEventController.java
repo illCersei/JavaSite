@@ -34,9 +34,9 @@ public class GiftEventController {
         return eventService.getEvents(id, user(jwt));
     }
 
-    @PatchMapping("/events/{id}/status")
-    public GiftEventDto status(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt,
-                               @Valid @RequestBody GiftEventStatusChangeDto dto) {
-        return eventService.changeStatus(id, user(jwt), dto.getStatus());
+    @PostMapping("/events/{id}/recipients")
+    public GiftEventDetailDto addRecipients(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt,
+                                           @Valid @RequestBody EventRecipientsAddDto dto) {
+        return eventService.addRecipients(id, user(jwt), dto);
     }
 }

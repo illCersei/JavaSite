@@ -1,8 +1,10 @@
 $kind: http-request
-description: WISHES_OPEN only.
+description: Recipient only. Received gifts cannot be edited or deleted. PUT fully
+  replaces editable fields and releases any existing reservation; the response never
+  reveals a booking.
 url: '{{baseUrl}}/wishes/{{wishId}}'
 method: DELETE
-order: 14000
+order: 13000
 scripts:
 - type: afterResponse
   code: pm.test('Expected 204', () => pm.response.to.have.status(204));

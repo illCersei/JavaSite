@@ -1,7 +1,6 @@
 package cersei.giftservice.service;
 
 import cersei.giftservice.dto.*;
-import cersei.giftservice.model.GiftEventStatus;
 import java.util.List;
 import java.util.UUID;
 
@@ -10,6 +9,6 @@ public interface GiftEventService {
     List<GiftEventDto> getEvents(UUID groupId, UUID userId);
     GiftEventDto getEvent(UUID eventId, UUID userId);
     GiftEventDetailDto getEventDetail(UUID eventId, UUID userId);
-    GiftEventDto changeStatus(UUID eventId, UUID userId, GiftEventStatus status);
+    GiftEventDetailDto addRecipients(UUID eventId, UUID userId, EventRecipientsAddDto dto);
     List<UUID> getRecipients(UUID eventId, UUID userId);
 }

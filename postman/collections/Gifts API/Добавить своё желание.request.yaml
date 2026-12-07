@@ -1,15 +1,17 @@
 $kind: http-request
-description: Only current event recipients, WISHES_OPEN only.
+description: Current event recipients only. Wishes can be added at any time, including
+  while other wishes are booked.
 url: '{{baseUrl}}/events/{{eventId}}/wishes'
 method: POST
-order: 13000
+order: 12000
 headers:
   Content-Type: application/json
 body:
   type: json
   content: |-
     {
-      "title": "Example"
+      "title": "Example",
+      "url": "https://example.com/product"
     }
 scripts:
 - type: afterResponse

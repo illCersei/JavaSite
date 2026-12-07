@@ -1,9 +1,9 @@
 $kind: http-request
-description: Recipient only, GIFTING only. Does not require a reservation; retry is
-  idempotent. Reservation status remains hidden.
+description: Recipient only. Does not require a reservation; retry is idempotent.
+  Reservation status remains hidden.
 url: '{{baseUrl}}/wishes/{{wishId}}/received'
 method: POST
-order: 16000
+order: 15000
 scripts:
 - type: afterResponse
   code: pm.test('Expected 200', () => pm.response.to.have.status(200));

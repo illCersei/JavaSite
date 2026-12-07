@@ -31,10 +31,6 @@ public class GiftEvent {
     @Column(name = "event_date", nullable = false)
     private LocalDate eventDate;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "status", length = 20, nullable = false)
-    private GiftEventStatus status = GiftEventStatus.DRAFT;
-
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
 }

@@ -1,7 +1,7 @@
 $kind: http-request
 url: '{{baseUrl}}/wishes/{{wishId}}/reservation'
 method: PUT
-order: 10000
+order: 16000
 auth:
   type: bearer
   credentials:

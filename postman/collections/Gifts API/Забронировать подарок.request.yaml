@@ -1,9 +1,9 @@
 $kind: http-request
-description: GIFTING only; own or received wish forbidden. Same giver retry returns
-  204, competing giver 409. Only one reservation per wish.
+description: Group members only; own or received wish forbidden. Same giver retry
+  returns 204, competing giver 409. One reservation per wish.
 url: '{{baseUrl}}/wishes/{{wishId}}/reservation'
 method: PUT
-order: 15000
+order: 14000
 scripts:
 - type: afterResponse
   code: pm.test('Expected 204', () => pm.response.to.have.status(204));

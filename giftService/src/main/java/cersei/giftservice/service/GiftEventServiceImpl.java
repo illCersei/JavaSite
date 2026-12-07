@@ -69,23 +69,27 @@ public class GiftEventServiceImpl implements GiftEventService {
     }
 
     @Override
-    public GiftEventDto changeStatus(UUID eventId, UUID userId, GiftEventStatus status) {
+    public GiftEventDetailDto addRecipients(UUID eventId, UUID userId, EventRecipientsAddDto dto) {
         UUID groupId = eventRepository.findGroupId(eventId).orElseThrow(GiftException::missing);
         access.lockGroup(groupId);
         access.requireAdmin(groupId, userId);
-        GiftEvent event = eventRepository.findById(eventId).orElseThrow(GiftException::missing);
-        GiftEventStatus current = event.getStatus();
-        if (current == status) return toDto(event);
-        boolean allowed = current != GiftEventStatus.ARCHIVED && (status == GiftEventStatus.ARCHIVED
-                || current == GiftEventStatus.DRAFT && status == GiftEventStatus.WISHES_OPEN
-                || current == GiftEventStatus.WISHES_OPEN && status == GiftEventStatus.GIFTING);
-        if (!allowed) throw GiftException.conflict("Недопустимый переход этапа события");
-        event.setStatus(status);
-        return toDto(event);
+        dto.getRecipientIds().forEach(id -> access.requireMember(groupId, id));
+        var existing = recipientRepository.findByEventIdOrderByUserIdAsc(eventId).stream()
+                .map(EventRecipient::getUserId).collect(java.util.stream.Collectors.toSet());
+        var added = dto.getRecipientIds().stream().filter(id -> !existing.contains(id)).toList();
+        if (existing.size() + added.size() > 200)
+            throw GiftException.conflict("В событии может быть до 200 получателей");
+        for (UUID id : added) {
+            EventRecipient recipient = new EventRecipient();
+            recipient.setEventId(eventId);
+            recipient.setUserId(id);
+            recipientRepository.save(recipient);
+        }
+        return getEventDetail(eventId, userId);
     }
 
     private GiftEventDto toDto(GiftEvent event) {
         return new GiftEventDto(event.getId(), event.getGroupId(), event.getTitle(), event.getDescription(),
-                event.getEventDate(), event.getStatus(), event.getCreatedAt());
+                event.getEventDate(), event.getCreatedAt());
     }
 }

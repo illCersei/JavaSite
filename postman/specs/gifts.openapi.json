@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "JavaSite Gifts API",
-    "version": "1.0.0",
-    "description": "Private groups with group-scoped events and gift wishlists. JWT uuid identifies caller. All resource reads require current group membership (otherwise 404). Lists ordered by creation time and UUID. No payment processing or automatic URL fetching. Optional fields may be omitted or null; wish optional fields omitted in responses if null. Error codes: INVALID_REQUEST, INVALID_IDENTITY, NOT_FOUND, FORBIDDEN, CONFLICT."
+    "version": "2.0.0",
+    "description": "Private group events without lifecycle phases. Recipients and wishes can be added at any time. JWT uuid identifies caller. Current group membership required. Recipient never sees reservation state. Wish edits release any reservation. Received gifts remain immutable. No payment processing or URL fetching."
   },
   "servers": [
     {
@@ -631,7 +631,7 @@
     "/groups/{id}/members/{target}": {
       "delete": {
         "summary": "Выйти или удалить участника",
-        "description": "Members may leave; ADMIN may remove MEMBER; OWNER may remove non-owner. Owner must transfer first. Frees active outgoing reservations and removes unreceived incoming wishes in unarchived events; archived history retained. Invite links are all revoked to prevent immediate reentry.",
+        "description": "Members may leave; ADMIN may remove MEMBER; OWNER may remove non-owner. Owner must transfer first. Frees outgoing reservations and removes unreceived incoming wishes; received gifts retained. All current invite links revoked.",
         "operationId": "delete__groups_id_members_target",
         "responses": {
           "204": {
@@ -699,7 +699,7 @@
     "/groups/{id}/events": {
       "post": {
         "summary": "Создать событие",
-        "description": "OWNER/ADMIN. All recipients must be current group members. Initially DRAFT.",
+        "description": "OWNER/ADMIN. All recipients must be current group members. Wishes and bookings are available immediately. Recipients can be added later.",
         "operationId": "post__groups_id_events",
         "responses": {
           "201": {
@@ -905,86 +905,10 @@
         ]
       }
     },
-    "/events/{id}/status": {
-      "patch": {
-        "summary": "Изменить этап",
-        "description": "OWNER/ADMIN. Forward only DRAFT -> WISHES_OPEN -> GIFTING -> ARCHIVED; may archive from any state. Same status is idempotent. No reopening.",
-        "operationId": "patch__events_id_status",
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EventView"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing/invalid JWT or uuid claim"
-          },
-          "403": {
-            "description": "Insufficient permissions"
-          },
-          "404": {
-            "description": "Missing resource or not a group member",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflicting state, exhausted invite or reservation taken",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChangeStatus"
-              }
-            }
-          }
-        }
-      }
-    },
     "/events/{id}/wishes": {
       "post": {
         "summary": "Добавить своё желание",
-        "description": "Only current event recipients, WISHES_OPEN only.",
+        "description": "Current event recipients only. Wishes can be added at any time, including while other wishes are booked.",
         "operationId": "post__events_id_wishes",
         "responses": {
           "201": {
@@ -1060,7 +984,7 @@
     "/wishes/{id}": {
       "put": {
         "summary": "Заменить своё желание",
-        "description": "Full replacement of editable fields; WISHES_OPEN only. No booking-dependent errors.",
+        "description": "Recipient only. Received gifts cannot be edited or deleted. PUT fully replaces editable fields and releases any existing reservation; the response never reveals a booking.",
         "operationId": "put__wishes_id",
         "responses": {
           "200": {
@@ -1134,7 +1058,7 @@
       },
       "delete": {
         "summary": "Удалить своё желание",
-        "description": "WISHES_OPEN only.",
+        "description": "Recipient only. Received gifts cannot be edited or deleted. PUT fully replaces editable fields and releases any existing reservation; the response never reveals a booking.",
         "operationId": "delete__wishes_id",
         "responses": {
           "204": {
@@ -1193,7 +1117,7 @@
     "/wishes/{id}/reservation": {
       "put": {
         "summary": "Забронировать подарок",
-        "description": "GIFTING only; own or received wish forbidden. Same giver retry returns 204, competing giver 409. Only one reservation per wish.",
+        "description": "Group members only; own or received wish forbidden. Same giver retry returns 204, competing giver 409. One reservation per wish.",
         "operationId": "put__wishes_id_reservation",
         "responses": {
           "204": {
@@ -1250,7 +1174,7 @@
       },
       "delete": {
         "summary": "Отменить свою бронь",
-        "description": "GIFTING only; only giver; no reservation is idempotent, other giver forbidden.",
+        "description": "Group members only; recipient always forbidden regardless of booking existence. Only giver may cancel; no reservation returns 204. Received gifts cannot be cancelled.",
         "operationId": "delete__wishes_id_reservation",
         "responses": {
           "204": {
@@ -1309,7 +1233,7 @@
     "/wishes/{id}/received": {
       "post": {
         "summary": "Подтвердить получение",
-        "description": "Recipient only, GIFTING only. Does not require a reservation; retry is idempotent. Reservation status remains hidden.",
+        "description": "Recipient only. Does not require a reservation; retry is idempotent. Reservation status remains hidden.",
         "operationId": "post__wishes_id_received",
         "responses": {
           "200": {
@@ -1370,6 +1294,82 @@
             }
           }
         ]
+      }
+    },
+    "/events/{id}/recipients": {
+      "post": {
+        "summary": "Добавить получателей",
+        "description": "OWNER/ADMIN only. Add current group members at any time, up to 200 recipients total. Existing recipients are not duplicated; validation is atomic.",
+        "operationId": "post_events_id_recipients",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing/invalid JWT or uuid claim"
+          },
+          "403": {
+            "description": "Insufficient permissions"
+          },
+          "404": {
+            "description": "Missing resource or not a group member",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting state, exhausted invite or reservation taken",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventRecipientsAdd"
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -1446,24 +1446,6 @@
           "userId"
         ]
       },
-      "ChangeStatus": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "DRAFT",
-              "WISHES_OPEN",
-              "GIFTING",
-              "ARCHIVED"
-            ]
-          }
-        },
-        "required": [
-          "status"
-        ]
-      },
       "CreateEvent": {
         "type": "object",
         "additionalProperties": false,
@@ -1511,7 +1493,8 @@
             "type": "string",
             "maxLength": 2000,
             "format": "uri",
-            "pattern": "^https://"
+            "pattern": "^https://",
+            "minLength": 1
           },
           "price": {
             "type": "number",
@@ -1529,9 +1512,10 @@
           }
         },
         "required": [
-          "title"
+          "title",
+          "url"
         ],
-        "description": "Price and currency must be supplied together, or both omitted/null. PUT replaces all editable fields."
+        "description": "HTTPS product URL required. Price and currency supplied together. PUT replaces editable fields and releases any booking, without revealing whether one existed. Received gifts cannot be edited or deleted."
       },
       "GroupView": {
         "type": "object",
@@ -1641,15 +1625,6 @@
             "type": "string",
             "format": "date"
           },
-          "status": {
-            "type": "string",
-            "enum": [
-              "DRAFT",
-              "WISHES_OPEN",
-              "GIFTING",
-              "ARCHIVED"
-            ]
-          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -1661,7 +1636,6 @@
           "title",
           "description",
           "eventDate",
-          "status",
           "createdAt"
         ]
       },
@@ -1784,6 +1758,25 @@
           "errors",
           "timestamp"
         ]
+      },
+      "EventRecipientsAdd": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "recipientIds"
+        ],
+        "properties": {
+          "recipientIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1,
+            "maxItems": 200,
+            "uniqueItems": true
+          }
+        }
       }
     }
   }

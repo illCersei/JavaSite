@@ -42,8 +42,6 @@ public class GiftWishServiceImpl implements GiftWishService {
         UUID groupId = eventRepository.findGroupId(eventId).orElseThrow(GiftException::missing);
         access.lockGroup(groupId);
         access.requireMember(groupId, userId);
-        GiftEvent event = eventRepository.findById(eventId).orElseThrow(GiftException::missing);
-        requirePhase(event, GiftEventStatus.WISHES_OPEN);
         if (!recipientRepository.existsByEventIdAndUserId(eventId, userId)) throw GiftException.forbidden();
         GiftWish wish = new GiftWish();
         wish.setEventId(eventId);
@@ -57,8 +55,10 @@ public class GiftWishServiceImpl implements GiftWishService {
     public GiftWishDto updateWish(UUID wishId, UUID userId, GiftWishSaveDto dto) {
         GiftWish wish = lockWish(wishId, userId);
         requireRecipient(wish, userId);
-        requirePhase(event(wish), GiftEventStatus.WISHES_OPEN);
+        requireEditable(wish);
         apply(wish, dto);
+        // Clear any booking on every edit, with no booking-dependent response.
+        reservationRepository.findById(wishId).ifPresent(reservationRepository::delete);
         return toDto(wish, userId, null);
     }
 
@@ -66,7 +66,7 @@ public class GiftWishServiceImpl implements GiftWishService {
     public void deleteWish(UUID wishId, UUID userId) {
         GiftWish wish = lockWish(wishId, userId);
         requireRecipient(wish, userId);
-        requirePhase(event(wish), GiftEventStatus.WISHES_OPEN);
+        requireEditable(wish);
         wishRepository.delete(wish);
     }
 
@@ -74,7 +74,6 @@ public class GiftWishServiceImpl implements GiftWishService {
     public GiftWishDto markReceived(UUID wishId, UUID userId) {
         GiftWish wish = lockWish(wishId, userId);
         requireRecipient(wish, userId);
-        requirePhase(event(wish), GiftEventStatus.GIFTING);
         // A gift may arrive without a reservation; do not reveal its existence.
         wish.setReceived(true);
         return toDto(wish, userId, null);
@@ -83,7 +82,6 @@ public class GiftWishServiceImpl implements GiftWishService {
     @Override
     public void reserveWish(UUID wishId, UUID userId) {
         GiftWish wish = lockWish(wishId, userId);
-        requirePhase(event(wish), GiftEventStatus.GIFTING);
         if (wish.getRecipientId().equals(userId)) throw GiftException.forbidden();
         if (wish.isReceived()) throw GiftException.conflict("Подарок уже получен");
         GiftReservation existing = reservationRepository.findById(wishId).orElse(null);
@@ -100,7 +98,6 @@ public class GiftWishServiceImpl implements GiftWishService {
     @Override
     public void cancelReservation(UUID wishId, UUID userId) {
         GiftWish wish = lockWish(wishId, userId);
-        requirePhase(event(wish), GiftEventStatus.GIFTING);
         // Recipient must get the same answer whether or not a booking exists.
         if (wish.getRecipientId().equals(userId)) throw GiftException.forbidden();
         if (wish.isReceived()) throw GiftException.conflict("Подарок уже получен");
@@ -117,12 +114,8 @@ public class GiftWishServiceImpl implements GiftWishService {
         return wishRepository.findById(wishId).orElseThrow(GiftException::missing);
     }
 
-    private GiftEvent event(GiftWish wish) {
-        return eventRepository.findById(wish.getEventId()).orElseThrow(GiftException::missing);
-    }
-
-    private void requirePhase(GiftEvent event, GiftEventStatus expected) {
-        if (event.getStatus() != expected) throw GiftException.conflict("Действие недоступно на этом этапе события");
+    private void requireEditable(GiftWish wish) {
+        if (wish.isReceived()) throw GiftException.conflict("Подарок уже получен");
     }
 
     private void requireRecipient(GiftWish wish, UUID userId) {

@@ -1,7 +1,7 @@
 $kind: http-request
 url: '{{baseUrl}}/wishes/{{wishId}}/reservation'
-method: DELETE
-order: 15000
+method: PUT
+order: 8000
 auth:
   type: bearer
   credentials:

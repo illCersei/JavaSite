@@ -19,3 +19,4 @@ scripts:
   code: |-
     pm.test('Expected 201', () => pm.response.to.have.status(201));
     pm.collectionVariables.set('eventId', pm.response.json().id);
+    pm.test('No phases', () => pm.expect(pm.response.json()).not.to.have.property('status'));

@@ -11,6 +11,6 @@ public interface GiftWishRepository extends JpaRepository<GiftWish, UUID> {
     List<GiftWish> findByEventIdOrderByCreatedAtAscIdAsc(UUID eventId);
     @Query("select e.groupId from GiftWish w, GiftEvent e where w.id = :id and e.id = w.eventId")
     Optional<UUID> findGroupId(UUID id);
-    @Query("select w from GiftWish w, GiftEvent e where e.id = w.eventId and e.groupId = :group and e.status <> cersei.giftservice.model.GiftEventStatus.ARCHIVED and w.recipientId = :user and w.received = false")
+    @Query("select w from GiftWish w, GiftEvent e where e.id = w.eventId and e.groupId = :group and w.recipientId = :user and w.received = false")
     List<GiftWish> findUnreceivedForDepartingMember(UUID group, UUID user);
 }

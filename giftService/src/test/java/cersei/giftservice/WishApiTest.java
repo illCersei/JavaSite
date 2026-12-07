@@ -20,10 +20,6 @@ class WishApiTest extends GiftApiTestSupport {
         return UUID.fromString(result.getBody().get("id").asText());
     }
 
-    private void phase(UUID event, UUID owner, String status) {
-        assertThat(call(HttpMethod.PATCH, "/events/" + event + "/status", owner, Map.of("status", status)).getStatusCode()).isEqualTo(HttpStatus.OK);
-    }
-
     private JsonNode detail(UUID event, UUID user) {
         var result = call(HttpMethod.GET, "/events/" + event, user, null);
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -44,9 +40,7 @@ class WishApiTest extends GiftApiTestSupport {
         join(group, owner, giver);
         join(group, owner, observer);
         UUID event = event(group, owner, owner);
-        phase(event, owner, "WISHES_OPEN");
         UUID wish = wish(event, owner);
-        phase(event, owner, "GIFTING");
         JsonNode before = detail(event, owner);
         String path = "/wishes/" + wish + "/reservation";
         assertThat(call(HttpMethod.DELETE, path, owner, null).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
@@ -70,9 +64,7 @@ class WishApiTest extends GiftApiTestSupport {
         join(group, owner, first);
         join(group, owner, second);
         UUID event = event(group, owner, owner);
-        phase(event, owner, "WISHES_OPEN");
         UUID wish = wish(event, owner);
-        phase(event, owner, "GIFTING");
         CountDownLatch ready = new CountDownLatch(2), start = new CountDownLatch(1);
         var pool = Executors.newFixedThreadPool(2);
         try {
@@ -88,43 +80,56 @@ class WishApiTest extends GiftApiTestSupport {
         } finally { pool.shutdownNow(); }
     }
 
-    @Test void writesCheckMembershipRecipientAndPhase() {
+    @Test void writesCheckMembershipRecipientAndReceivedState() {
         UUID owner = UUID.randomUUID(), member = UUID.randomUUID(), stranger = UUID.randomUUID();
         UUID group = group(owner);
         join(group, owner, member);
         UUID event = event(group, owner, owner);
         String wishes = "/events/" + event + "/wishes";
-        assertThat(call(HttpMethod.POST, wishes, owner, Map.of("title", "Книга")).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        phase(event, owner, "WISHES_OPEN");
-        assertThat(call(HttpMethod.POST, wishes, member, Map.of("title", "Книга")).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(call(HttpMethod.POST, wishes, member, Map.of("title", "Книга", "url", "https://example.com/book")).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         UUID wish = wish(event, owner);
         String path = "/wishes/" + wish;
         assertThat(call(HttpMethod.GET, "/events/" + event, stranger, null).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(call(HttpMethod.PUT, path, member, Map.of("title", "Другое")).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-        assertThat(call(HttpMethod.PUT, path + "/reservation", member, null).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(call(HttpMethod.PUT, path, owner, Map.of("title", "Настолка")).getStatusCode()).isEqualTo(HttpStatus.OK);
-        phase(event, owner, "GIFTING");
+        assertThat(call(HttpMethod.PUT, path, member, Map.of("title", "Другое", "url", "https://example.com/book")).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(call(HttpMethod.PUT, path, owner, Map.of("title", "Настолка", "url", "https://example.com/book")).getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(call(HttpMethod.PUT, path + "/reservation", owner, null).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(call(HttpMethod.PUT, path + "/reservation", stranger, null).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(call(HttpMethod.PUT, path, owner, Map.of("title", "Другое")).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(call(HttpMethod.DELETE, path, owner, null).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(call(HttpMethod.POST, path + "/received", member, null).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(call(HttpMethod.POST, path + "/received", owner, null).getBody().get("received").asBoolean()).isTrue();
         assertThat(call(HttpMethod.POST, path + "/received", owner, null).getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(call(HttpMethod.PUT, path + "/reservation", member, null).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        phase(event, owner, "ARCHIVED");
         assertThat(call(HttpMethod.DELETE, path + "/reservation", member, null).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(call(HttpMethod.PUT, path, owner, Map.of("title", "Новое", "url", "https://example.com/new")).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(detail(event, owner).at("/wishes/0").has("reservationStatus")).isFalse();
+    }
+
+    @Test void linkIsRequiredForCreateAndUpdate() {
+        UUID owner = UUID.randomUUID();
+        UUID group = group(owner), event = event(group, owner, owner);
+        UUID wish = wish(event, owner);
+        var missing = Map.<String, Object>of("title", "Книга");
+        var nullLink = new java.util.HashMap<String, Object>(missing);
+        nullLink.put("url", null);
+        for (var body : List.of(missing, nullLink,
+                Map.of("title", "Книга", "url", ""),
+                Map.of("title", "Книга", "url", "   "),
+                Map.of("title", "Книга", "url", "http://example.com/book"))) {
+            assertThat(call(HttpMethod.POST, "/events/" + event + "/wishes", owner, body).getStatusCode())
+                    .isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(call(HttpMethod.PUT, "/wishes/" + wish, owner, body).getStatusCode())
+                    .isEqualTo(HttpStatus.BAD_REQUEST);
+        }
+        assertThat(detail(event, owner).get("wishes").size()).isEqualTo(1);
+        assertThat(detail(event, owner).at("/wishes/0/url").asText()).isEqualTo("https://example.com/book");
     }
 
     @Test void wishInputIsValidatedAndOwnerCannotBeSpoofed() {
         UUID owner = UUID.randomUUID();
         UUID group = group(owner), event = event(group, owner, owner);
-        phase(event, owner, "WISHES_OPEN");
         String path = "/events/" + event + "/wishes";
-        for (var body : List.of(Map.of("title", " "), Map.of("title", "Книга", "url", "javascript:alert(1)"),
-                Map.of("title", "Книга", "price", -1, "currency", "RUB"), Map.of("title", "Книга", "price", 100),
-                Map.of("title", "Книга", "recipientId", UUID.randomUUID()))) {
+        for (var body : List.of(Map.of("title", " ", "url", "https://example.com/book"), Map.of("title", "Книга", "url", "javascript:alert(1)"),
+                Map.of("title", "Книга", "url", "https://example.com/book", "price", -1, "currency", "RUB"), Map.of("title", "Книга", "url", "https://example.com/book", "price", 100),
+                Map.of("title", "Книга", "url", "https://example.com/book", "recipientId", UUID.randomUUID()))) {
             assertThat(call(HttpMethod.POST, path, owner, body).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         }
         UUID wish = wish(event, owner);
@@ -139,9 +144,7 @@ class WishApiTest extends GiftApiTestSupport {
         join(group, owner, replacement);
         String oldInvite = invite(group, owner, 10);
         UUID event = event(group, owner, owner);
-        phase(event, owner, "WISHES_OPEN");
         UUID wish = wish(event, owner);
-        phase(event, owner, "GIFTING");
         String path = "/wishes/" + wish + "/reservation";
         assertThat(call(HttpMethod.PUT, path, giver, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(call(HttpMethod.DELETE, "/groups/" + group + "/members/" + giver, giver, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
@@ -151,20 +154,39 @@ class WishApiTest extends GiftApiTestSupport {
         assertThat(call(HttpMethod.PUT, path, replacement, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
     }
 
-    @Test void removingRecipientDeletesUnreceivedWishesButRetainsArchivedHistory() {
+    @Test void removingRecipientDeletesUnreceivedWishesButRetainsReceivedHistory() {
         UUID owner = UUID.randomUUID(), recipient = UUID.randomUUID();
         UUID group = group(owner);
         join(group, owner, recipient);
-        UUID active = event(group, owner, recipient), archived = event(group, owner, recipient);
-        for (UUID event : List.of(active, archived)) {
-            phase(event, owner, "WISHES_OPEN");
+        UUID active = event(group, owner, recipient), received = event(group, owner, recipient);
+        for (UUID event : List.of(active, received)) {
             UUID wish = wish(event, recipient);
-            phase(event, owner, "GIFTING");
             assertThat(call(HttpMethod.PUT, "/wishes/" + wish + "/reservation", owner, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         }
-        phase(archived, owner, "ARCHIVED");
+        String receivedId = detail(received, recipient).at("/wishes/0/id").asText();
+        assertThat(call(HttpMethod.POST, "/wishes/" + receivedId + "/received", recipient, null).getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(call(HttpMethod.DELETE, "/groups/" + group + "/members/" + recipient, owner, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(detail(active, owner).get("wishes").isEmpty()).isTrue();
-        assertThat(detail(archived, owner).get("wishes").size()).isEqualTo(1);
+        assertThat(detail(received, owner).get("wishes").size()).isEqualTo(1);
+    }
+
+    @Test void editingReservedWishReleasesItWithoutRevealingTheBooking() {
+        UUID owner = UUID.randomUUID(), giver = UUID.randomUUID();
+        UUID group = group(owner);
+        join(group, owner, giver);
+        UUID event = event(group, owner, owner);
+        UUID wish = wish(event, owner);
+        String path = "/wishes/" + wish;
+        assertThat(call(HttpMethod.PUT, path + "/reservation", giver, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        var updated = call(HttpMethod.PUT, path, owner, Map.of("title", "Другая книга", "url", "https://example.com/new"));
+        assertThat(updated.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(updated.getBody().has("reservationStatus")).isFalse();
+        assertThat(detail(event, giver).at("/wishes/0/reservationStatus").asText()).isEqualTo("AVAILABLE");
+        // New wishes can be added while another gift is reserved.
+        assertThat(call(HttpMethod.PUT, path + "/reservation", giver, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        wish(event, owner);
+        assertThat(detail(event, owner).get("wishes").size()).isEqualTo(2);
+        assertThat(call(HttpMethod.DELETE, path, owner, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(detail(event, giver).get("wishes").size()).isEqualTo(1);
     }
 }
