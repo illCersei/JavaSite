@@ -1,12 +1,13 @@
 $kind: http-request
 url: '{{baseUrl}}/wishes/{{wishId}}/reservation'
-method: PUT
-order: 18000
+method: DELETE
+order: 17000
 auth:
   type: bearer
   credentials:
     token: '{{giverToken}}'
 scripts:
 - type: afterResponse
-  code: |
-    pm.test('Expected 409', () => pm.response.to.have.status(409));
+  code: 'pm.test(''Expected 204'', () => pm.response.to.have.status(204));
+
+    '

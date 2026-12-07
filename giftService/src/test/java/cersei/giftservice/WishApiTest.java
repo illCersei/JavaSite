@@ -80,7 +80,7 @@ class WishApiTest extends GiftApiTestSupport {
         } finally { pool.shutdownNow(); }
     }
 
-    @Test void writesCheckMembershipRecipientAndReceivedState() {
+    @Test void writesCheckMembershipAndRecipient() {
         UUID owner = UUID.randomUUID(), member = UUID.randomUUID(), stranger = UUID.randomUUID();
         UUID group = group(owner);
         join(group, owner, member);
@@ -94,13 +94,9 @@ class WishApiTest extends GiftApiTestSupport {
         assertThat(call(HttpMethod.PUT, path, owner, Map.of("title", "Настолка", "url", "https://example.com/book")).getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(call(HttpMethod.PUT, path + "/reservation", owner, null).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(call(HttpMethod.PUT, path + "/reservation", stranger, null).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(call(HttpMethod.POST, path + "/received", member, null).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-        assertThat(call(HttpMethod.POST, path + "/received", owner, null).getBody().get("received").asBoolean()).isTrue();
-        assertThat(call(HttpMethod.POST, path + "/received", owner, null).getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(call(HttpMethod.PUT, path + "/reservation", member, null).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(call(HttpMethod.DELETE, path + "/reservation", member, null).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(call(HttpMethod.PUT, path, owner, Map.of("title", "Новое", "url", "https://example.com/new")).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(detail(event, owner).at("/wishes/0").has("reservationStatus")).isFalse();
+        assertThat(detail(event, owner).at("/wishes/0").has("received")).isFalse();
+        assertThat(detail(event, member).at("/wishes/0").has("received")).isFalse();
+        assertThat(call(HttpMethod.POST, path + "/received", owner, null).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     @Test void linkIsRequiredForCreateAndUpdate() {
@@ -154,20 +150,33 @@ class WishApiTest extends GiftApiTestSupport {
         assertThat(call(HttpMethod.PUT, path, replacement, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
     }
 
-    @Test void removingRecipientDeletesUnreceivedWishesButRetainsReceivedHistory() {
+    @Test void removingRecipientRemovesWishesAndBookingsInAllEvents() {
         UUID owner = UUID.randomUUID(), recipient = UUID.randomUUID();
         UUID group = group(owner);
         join(group, owner, recipient);
-        UUID active = event(group, owner, recipient), received = event(group, owner, recipient);
-        for (UUID event : List.of(active, received)) {
-            UUID wish = wish(event, recipient);
+        UUID first = event(group, owner, recipient), second = event(group, owner, recipient);
+        for (UUID id : List.of(first, second)) {
+            UUID wish = wish(id, recipient);
             assertThat(call(HttpMethod.PUT, "/wishes/" + wish + "/reservation", owner, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         }
-        String receivedId = detail(received, recipient).at("/wishes/0/id").asText();
-        assertThat(call(HttpMethod.POST, "/wishes/" + receivedId + "/received", recipient, null).getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(call(HttpMethod.DELETE, "/groups/" + group + "/members/" + recipient, owner, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
-        assertThat(detail(active, owner).get("wishes").isEmpty()).isTrue();
-        assertThat(detail(received, owner).get("wishes").size()).isEqualTo(1);
+        assertThat(detail(first, owner).get("wishes").isEmpty()).isTrue();
+        assertThat(detail(second, owner).get("wishes").isEmpty()).isTrue();
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @Test void legacyReceivedFlagDoesNotRestrictExistingWishes() {
+        UUID owner = UUID.randomUUID(), giver = UUID.randomUUID();
+        UUID group = group(owner);
+        join(group, owner, giver);
+        UUID event = event(group, owner, owner), wish = wish(event, owner);
+        jdbc.update("update gift_wish set received=true where id=?", wish);
+        assertThat(detail(event, owner).at("/wishes/0").has("received")).isFalse();
+        assertThat(call(HttpMethod.PUT, "/wishes/" + wish + "/reservation", giver, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(call(HttpMethod.PUT, "/wishes/" + wish, owner,
+                Map.of("title", "Другая книга", "url", "https://example.com/new")).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(call(HttpMethod.DELETE, "/wishes/" + wish, owner, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
     }
 
     @Test void editingReservedWishReleasesItWithoutRevealingTheBooking() {

@@ -55,7 +55,6 @@ public class GiftWishServiceImpl implements GiftWishService {
     public GiftWishDto updateWish(UUID wishId, UUID userId, GiftWishSaveDto dto) {
         GiftWish wish = lockWish(wishId, userId);
         requireRecipient(wish, userId);
-        requireEditable(wish);
         apply(wish, dto);
         // Clear any booking on every edit, with no booking-dependent response.
         reservationRepository.findById(wishId).ifPresent(reservationRepository::delete);
@@ -66,24 +65,13 @@ public class GiftWishServiceImpl implements GiftWishService {
     public void deleteWish(UUID wishId, UUID userId) {
         GiftWish wish = lockWish(wishId, userId);
         requireRecipient(wish, userId);
-        requireEditable(wish);
         wishRepository.delete(wish);
-    }
-
-    @Override
-    public GiftWishDto markReceived(UUID wishId, UUID userId) {
-        GiftWish wish = lockWish(wishId, userId);
-        requireRecipient(wish, userId);
-        // A gift may arrive without a reservation; do not reveal its existence.
-        wish.setReceived(true);
-        return toDto(wish, userId, null);
     }
 
     @Override
     public void reserveWish(UUID wishId, UUID userId) {
         GiftWish wish = lockWish(wishId, userId);
         if (wish.getRecipientId().equals(userId)) throw GiftException.forbidden();
-        if (wish.isReceived()) throw GiftException.conflict("Подарок уже получен");
         GiftReservation existing = reservationRepository.findById(wishId).orElse(null);
         if (existing != null) {
             if (existing.getGiverId().equals(userId)) return;
@@ -100,7 +88,6 @@ public class GiftWishServiceImpl implements GiftWishService {
         GiftWish wish = lockWish(wishId, userId);
         // Recipient must get the same answer whether or not a booking exists.
         if (wish.getRecipientId().equals(userId)) throw GiftException.forbidden();
-        if (wish.isReceived()) throw GiftException.conflict("Подарок уже получен");
         GiftReservation reservation = reservationRepository.findById(wishId).orElse(null);
         if (reservation == null) return;
         if (!reservation.getGiverId().equals(userId)) throw GiftException.forbidden();
@@ -112,10 +99,6 @@ public class GiftWishServiceImpl implements GiftWishService {
         access.lockGroup(groupId);
         access.requireMember(groupId, userId);
         return wishRepository.findById(wishId).orElseThrow(GiftException::missing);
-    }
-
-    private void requireEditable(GiftWish wish) {
-        if (wish.isReceived()) throw GiftException.conflict("Подарок уже получен");
     }
 
     private void requireRecipient(GiftWish wish, UUID userId) {
@@ -139,6 +122,6 @@ public class GiftWishServiceImpl implements GiftWishService {
                     : reservation.getGiverId().equals(userId) ? "RESERVED_BY_ME" : "RESERVED";
         }
         return new GiftWishDto(wish.getId(), wish.getEventId(), wish.getRecipientId(), wish.getTitle(), wish.getUrl(),
-                wish.getPrice(), wish.getCurrency(), wish.getComment(), wish.isReceived(), status);
+                wish.getPrice(), wish.getCurrency(), wish.getComment(), status);
     }
 }

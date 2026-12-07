@@ -29,7 +29,5 @@ public class GiftWishDto {
 
     private String comment;
 
-    private boolean received;
-
     private String reservationStatus;
 }

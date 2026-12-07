@@ -1,7 +1,7 @@
 $kind: http-request
 description: Members may leave; ADMIN may remove MEMBER; OWNER may remove non-owner.
-  Owner must transfer first. Frees outgoing reservations and removes unreceived incoming
-  wishes; received gifts retained. All current invite links revoked.
+  Owner must transfer first. Frees outgoing reservations and removes incoming wishes
+  and their bookings. All current invite links revoked.
 url: '{{baseUrl}}/groups/{{groupId}}/members/{{targetId}}'
 method: DELETE
 order: 9000

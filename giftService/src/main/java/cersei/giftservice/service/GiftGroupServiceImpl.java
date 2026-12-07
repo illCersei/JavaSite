@@ -139,8 +139,8 @@ public class GiftGroupServiceImpl implements GiftGroupService {
                 || actor.getRole() == GroupRole.ADMIN && target.getRole() == GroupRole.ADMIN))
             throw GiftException.forbidden();
         reservationRepository.deleteAll(reservationRepository.findActiveForDepartingMember(groupId, targetId));
-        // Remove unreceived wishes when the recipient leaves; received history remains.
-        for (GiftWish wish : wishRepository.findUnreceivedForDepartingMember(groupId, targetId)) {
+        // Remove wishes and their bookings when the recipient leaves.
+        for (GiftWish wish : wishRepository.findForDepartingMember(groupId, targetId)) {
             reservationRepository.findById(wish.getId()).ifPresent(reservationRepository::delete);
             wishRepository.delete(wish);
         }

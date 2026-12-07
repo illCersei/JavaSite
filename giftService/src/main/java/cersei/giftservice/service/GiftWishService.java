@@ -10,7 +10,6 @@ public interface GiftWishService {
     GiftWishDto createWish(UUID eventId, UUID userId, GiftWishSaveDto dto);
     GiftWishDto updateWish(UUID wishId, UUID userId, GiftWishSaveDto dto);
     void deleteWish(UUID wishId, UUID userId);
-    GiftWishDto markReceived(UUID wishId, UUID userId);
     void reserveWish(UUID wishId, UUID userId);
     void cancelReservation(UUID wishId, UUID userId);
 }

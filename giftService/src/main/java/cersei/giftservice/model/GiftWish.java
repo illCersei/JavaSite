@@ -40,9 +40,6 @@ public class GiftWish {
     @Column(name = "comment", length = 2000)
     private String comment;
 
-    @Column(name = "received", nullable = false)
-    private boolean received;
-
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
 }

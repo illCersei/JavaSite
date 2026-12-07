@@ -1,8 +1,0 @@
-$kind: http-request
-url: '{{baseUrl}}/wishes/{{wishId}}/received'
-method: POST
-order: 17000
-scripts:
-- type: afterResponse
-  code: |
-    pm.test('Expected 200', () => pm.response.to.have.status(200));

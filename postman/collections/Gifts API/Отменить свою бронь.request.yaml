@@ -1,7 +1,6 @@
 $kind: http-request
 description: Group members only; recipient always forbidden regardless of booking
-  existence. Only giver may cancel; no reservation returns 204. Received gifts cannot
-  be cancelled.
+  existence. Only giver may cancel; no reservation returns 204.
 url: '{{baseUrl}}/wishes/{{wishId}}/reservation'
 method: DELETE
 order: 14000

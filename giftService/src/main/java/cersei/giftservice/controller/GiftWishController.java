@@ -47,8 +47,4 @@ public class GiftWishController {
         wishService.cancelReservation(id, user(jwt));
     }
 
-    @PostMapping("/wishes/{id}/received")
-    public GiftWishDto received(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
-        return wishService.markReceived(id, user(jwt));
-    }
 }

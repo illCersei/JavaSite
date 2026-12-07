@@ -1,7 +1,7 @@
 $kind: http-request
-description: Recipient only. Received gifts cannot be edited or deleted. PUT fully
-  replaces editable fields and releases any existing reservation; the response never
-  reveals a booking.
+description: Recipient only. PUT fully replaces editable fields and releases any existing
+  reservation; the response never reveals a booking. Wishes can be edited or deleted
+  at any time.
 url: '{{baseUrl}}/wishes/{{wishId}}'
 method: PUT
 order: 13000
@@ -9,11 +9,8 @@ headers:
   Content-Type: application/json
 body:
   type: json
-  content: |-
-    {
-      "title": "Example",
-      "url": "https://example.com/product"
-    }
+  content: "{\n  \"title\": \"Example\",\n  \"url\": \"https://example.com/product\"\
+    \n}"
 scripts:
 - type: afterResponse
   code: pm.test('Expected 200', () => pm.response.to.have.status(200));

@@ -1,6 +1,6 @@
 $kind: http-request
-description: Group members only; own or received wish forbidden. Same giver retry
-  returns 204, competing giver 409. One reservation per wish.
+description: Group members only; own wish forbidden. Same giver retry returns 204,
+  competing giver 409. One reservation per wish.
 url: '{{baseUrl}}/wishes/{{wishId}}/reservation'
 method: PUT
 order: 14000

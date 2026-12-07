@@ -1,7 +1,7 @@
 $kind: http-request
-description: Recipient only. Received gifts cannot be edited or deleted. PUT fully
-  replaces editable fields and releases any existing reservation; the response never
-  reveals a booking.
+description: Recipient only. PUT fully replaces editable fields and releases any existing
+  reservation; the response never reveals a booking. Wishes can be edited or deleted
+  at any time.
 url: '{{baseUrl}}/wishes/{{wishId}}'
 method: DELETE
 order: 13000
