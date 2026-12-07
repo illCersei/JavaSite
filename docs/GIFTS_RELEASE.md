@@ -47,7 +47,7 @@ GIFT_BIND_ADDRESS=127.0.0.1
 Workflow проверяет PR в `main`, Java-тесты, сборку fight-сервиса на .NET 10 и
 синтаксис production Compose. Публикация и SSH-деплой выполняются только для
 `main`. Ручной запуск из `tests` не запускает деплой.
-В правилах защиты `main` можно выбрать проверку `Deploy Backend Stack / test`
+В правилах защиты `main` можно выбрать проверку `Backend tests` (workflow `Deploy Backend Stack`)
 после её первого появления в PR. Полный цикл GitHub Actions здесь не запускался.
 
 ## До мержа: PostgreSQL на действующем сервере

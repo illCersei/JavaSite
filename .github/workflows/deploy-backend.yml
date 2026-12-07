@@ -89,6 +89,7 @@ jobs:
               - 'fightService/**'
 
   test:
+    name: Backend tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
