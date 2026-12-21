@@ -17,6 +17,7 @@ on:
       - 'pom.xml'
       - 'docker-compose.backend.yml'
       - '.github/workflows/deploy-backend.yml'
+      - '.github/scripts/maven-ci.sh'
   pull_request:
     branches: [ main ]
     paths:
@@ -33,6 +34,7 @@ on:
       - 'pom.xml'
       - 'docker-compose.backend.yml'
       - '.github/workflows/deploy-backend.yml'
+      - '.github/scripts/maven-ci.sh'
   workflow_dispatch:
 
 permissions:
@@ -62,26 +64,38 @@ jobs:
         with:
           filters: |
             auth:
+              - '.github/workflows/deploy-backend.yml'
+              - '.github/scripts/maven-ci.sh'
               - 'common/**'
               - 'auth/**'
               - 'pom.xml'
             profile:
+              - '.github/workflows/deploy-backend.yml'
+              - '.github/scripts/maven-ci.sh'
               - 'common/**'
               - 'profile/**'
               - 'pom.xml'
             testApi:
+              - '.github/workflows/deploy-backend.yml'
+              - '.github/scripts/maven-ci.sh'
               - 'common/**'
               - 'testApi/**'
               - 'pom.xml'
             wallet:
+              - '.github/workflows/deploy-backend.yml'
+              - '.github/scripts/maven-ci.sh'
               - 'common/**'
               - 'wallet/**'
               - 'pom.xml'
             octopusService:
+              - '.github/workflows/deploy-backend.yml'
+              - '.github/scripts/maven-ci.sh'
               - 'common/**'
               - 'octopusService/**'
               - 'pom.xml'
             giftService:
+              - '.github/workflows/deploy-backend.yml'
+              - '.github/scripts/maven-ci.sh'
               - 'giftService/**'
               - 'common/**'
               - 'pom.xml'
@@ -106,7 +120,7 @@ jobs:
         run: docker compose --env-file .env.backend.example -f docker-compose.backend.yml config --quiet
 
       - name: Run backend tests
-        run: mvn -B test -pl auth,profile,testApi,wallet,octopusService,giftService -am
+        run: bash .github/scripts/maven-ci.sh test -pl auth,profile,testApi,wallet,octopusService,giftService -am
 
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v4
@@ -176,7 +190,7 @@ jobs:
           cache: maven
 
       - name: Build backend jars
-        run: mvn -B package -DskipTests -pl auth,profile,testApi,wallet,octopusService,giftService -am
+        run: bash .github/scripts/maven-ci.sh package -DskipTests -pl auth,profile,testApi,wallet,octopusService,giftService -am
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3

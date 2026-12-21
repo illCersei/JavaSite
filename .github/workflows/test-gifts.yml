@@ -8,12 +8,14 @@ on:
       - 'common/**'
       - 'pom.xml'
       - '.github/workflows/test-gifts.yml'
+      - '.github/scripts/maven-ci.sh'
   pull_request:
     paths:
       - 'giftService/**'
       - 'common/**'
       - 'pom.xml'
       - '.github/workflows/test-gifts.yml'
+      - '.github/scripts/maven-ci.sh'
 
 permissions:
   contents: read
@@ -29,7 +31,7 @@ jobs:
           java-version: '17'
           cache: maven
       - name: Run HTTP integration tests with isolated PostgreSQL
-        run: mvn -B verify -pl giftService -am
+        run: bash .github/scripts/maven-ci.sh verify -pl giftService -am
       - uses: actions/upload-artifact@v4
         if: always()
         with:
