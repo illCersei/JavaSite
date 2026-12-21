@@ -1,0 +1,10 @@
+$kind: http-request
+description: ''
+url: '{{baseUrl}}/reservations'
+method: GET
+order: 9500
+scripts:
+- type: afterResponse
+  code: |-
+    pm.test('Expected 200', () => pm.response.to.have.status(200));
+    pm.test('Incoming reservations are not outgoing bookings', () => pm.expect(pm.response.json()).to.eql([]));

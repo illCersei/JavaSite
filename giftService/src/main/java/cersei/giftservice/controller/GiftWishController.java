@@ -9,12 +9,18 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import java.util.UUID;
+import java.util.List;
 import static cersei.giftservice.jwt.JwtUserExtractor.user;
 
 @RestController
 @RequiredArgsConstructor
 public class GiftWishController {
     private final GiftWishService wishService;
+
+    @GetMapping("/reservations")
+    public List<GiftReservationDto> reservations(@AuthenticationPrincipal Jwt jwt) {
+        return wishService.getMyReservations(user(jwt));
+    }
 
     @PostMapping("/events/{id}/wishes")
     @ResponseStatus(HttpStatus.CREATED)

@@ -30,11 +30,11 @@ class WishApiTest extends GiftApiTestSupport {
         var result = call(HttpMethod.POST, "/events/" + event + "/wishes", user,
                 Map.of("title", "Книга", "url", "https://example.com/book", "price", 1500, "currency", "RUB"));
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-        assertThat(result.getBody().has("reservationStatus")).isFalse();
+        assertThat(result.getBody().get("reservationStatus").asText()).isEqualTo("AVAILABLE");
         return UUID.fromString(result.getBody().get("id").asText());
     }
 
-    @Test void recipientNeverSeesReservationAndRepeatBookingIsSafe() {
+    @Test void recipientSeesReservationStatusWithoutGiverIdentityAndRepeatBookingIsSafe() {
         UUID owner = UUID.randomUUID(), giver = UUID.randomUUID(), observer = UUID.randomUUID();
         UUID group = group(owner);
         join(group, owner, giver);
@@ -46,7 +46,10 @@ class WishApiTest extends GiftApiTestSupport {
         assertThat(call(HttpMethod.DELETE, path, owner, null).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(call(HttpMethod.PUT, path, giver, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(call(HttpMethod.PUT, path, giver, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
-        assertThat(detail(event, owner)).isEqualTo(before);
+        JsonNode booked = before.deepCopy();
+        ((com.fasterxml.jackson.databind.node.ObjectNode) booked.at("/wishes/0")).put("reservationStatus", "RESERVED");
+        assertThat(detail(event, owner)).isEqualTo(booked);
+        assertThat(detail(event, owner).toString()).doesNotContain(giver.toString(), "giverId");
         assertThat(call(HttpMethod.DELETE, path, owner, null).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(detail(event, giver).at("/wishes/0/reservationStatus").asText()).isEqualTo("RESERVED_BY_ME");
         assertThat(detail(event, observer).at("/wishes/0/reservationStatus").asText()).isEqualTo("RESERVED");
@@ -179,7 +182,7 @@ class WishApiTest extends GiftApiTestSupport {
         assertThat(call(HttpMethod.DELETE, "/wishes/" + wish, owner, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
     }
 
-    @Test void editingReservedWishReleasesItWithoutRevealingTheBooking() {
+    @Test void editingReservedWishReleasesItAndReturnsAvailableStatus() {
         UUID owner = UUID.randomUUID(), giver = UUID.randomUUID();
         UUID group = group(owner);
         join(group, owner, giver);
@@ -189,7 +192,7 @@ class WishApiTest extends GiftApiTestSupport {
         assertThat(call(HttpMethod.PUT, path + "/reservation", giver, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         var updated = call(HttpMethod.PUT, path, owner, Map.of("title", "Другая книга", "url", "https://example.com/new"));
         assertThat(updated.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(updated.getBody().has("reservationStatus")).isFalse();
+        assertThat(updated.getBody().get("reservationStatus").asText()).isEqualTo("AVAILABLE");
         assertThat(detail(event, giver).at("/wishes/0/reservationStatus").asText()).isEqualTo("AVAILABLE");
         // New wishes can be added while another gift is reserved.
         assertThat(call(HttpMethod.PUT, path + "/reservation", giver, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);

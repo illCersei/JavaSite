@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "JavaSite Gifts API",
-    "version": "4.0.0",
-    "description": "Private group events without lifecycle phases. Recipients and wishes can be added at any time. JWT uuid identifies caller. Current group membership required. Recipient never sees reservation state. Wish edits release any reservation. No payment processing or URL fetching. New group members automatically join all existing events, atomically (200 recipients per event). OWNER/ADMIN may edit groups and events and replace event recipients. Only OWNER may delete a group. Deletions cascade to contained wishes and reservations. Removing event recipients deletes their wishes and reservations on them; they remain group members and may give gifts. Reaccepting an invite as an existing group member does not restore excluded event recipients."
+    "version": "4.1.0",
+    "description": "Private group events without lifecycle phases. Recipients and wishes can be added at any time. JWT uuid identifies caller. Current group membership required. Recipients see whether their wishes are AVAILABLE or RESERVED. Giver identity is never returned. GET /reservations lists only the authenticated caller's outgoing bookings across their current groups, including recipient, event and group context. Wish edits release any reservation. No payment processing or URL fetching. New group members automatically join all existing events, atomically (200 recipients per event). OWNER/ADMIN may edit groups and events and replace event recipients. Only OWNER may delete a group. Deletions cascade to contained wishes and reservations. Removing event recipients deletes their wishes and reservations on them; they remain group members and may give gifts. Reaccepting an invite as an existing group member does not restore excluded event recipients."
   },
   "servers": [
     {
@@ -1246,7 +1246,7 @@
     "/wishes/{id}": {
       "put": {
         "summary": "Заменить своё желание",
-        "description": "Recipient only. PUT fully replaces editable fields and releases any existing reservation; the response never reveals a booking. Wishes can be edited or deleted at any time.",
+        "description": "Recipient only. PUT fully replaces editable fields and releases any existing reservation; an updated wish is returned with AVAILABLE status. Wishes can be edited or deleted at any time.",
         "operationId": "put__wishes_id",
         "responses": {
           "200": {
@@ -1320,7 +1320,7 @@
       },
       "delete": {
         "summary": "Удалить своё желание",
-        "description": "Recipient only. PUT fully replaces editable fields and releases any existing reservation; the response never reveals a booking. Wishes can be edited or deleted at any time.",
+        "description": "Recipient only. Deletes the wish and any reservation on it.",
         "operationId": "delete__wishes_id",
         "responses": {
           "204": {
@@ -1709,6 +1709,64 @@
           }
         ]
       }
+    },
+    "/reservations": {
+      "get": {
+        "summary": "Мои забронированные подарки",
+        "description": "Only the authenticated caller's outgoing reservations, across all groups where they are currently a member. Includes wish with RESERVED_BY_ME, recipientId, event, group and reservedAt. Ordered by event date ascending, then reservation date descending, then wish id ascending. Empty array when none. Does not accept a user id; identity comes from JWT.",
+        "operationId": "getMyReservations",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReservationView"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing/invalid JWT or uuid claim"
+          },
+          "403": {
+            "description": "Insufficient permissions"
+          },
+          "404": {
+            "description": "Missing resource or not a group member",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting state, exhausted invite or reservation taken",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2015,14 +2073,15 @@
               "RESERVED",
               "RESERVED_BY_ME"
             ],
-            "description": "Absent for the recipient. Giver identity is never returned."
+            "description": "Always present. Own wish: AVAILABLE or RESERVED. Other wishes: AVAILABLE, RESERVED or RESERVED_BY_ME. Never includes giver identity."
           }
         },
         "required": [
           "id",
           "eventId",
           "recipientId",
-          "title"
+          "title",
+          "reservationStatus"
         ]
       },
       "EventDetail": {
@@ -2165,6 +2224,31 @@
             "minItems": 0,
             "maxItems": 200,
             "uniqueItems": true
+          }
+        }
+      },
+      "ReservationView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "wish",
+          "event",
+          "group",
+          "reservedAt"
+        ],
+        "properties": {
+          "wish": {
+            "$ref": "#/components/schemas/WishView"
+          },
+          "event": {
+            "$ref": "#/components/schemas/EventView"
+          },
+          "group": {
+            "$ref": "#/components/schemas/GroupView"
+          },
+          "reservedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       }

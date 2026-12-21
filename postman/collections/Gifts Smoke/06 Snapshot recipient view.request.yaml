@@ -6,5 +6,4 @@ scripts:
 - type: afterResponse
   code: |-
     pm.test('Expected 200', () => pm.response.to.have.status(200));
-    pm.collectionVariables.set('recipientView', JSON.stringify(pm.response.json()));
-    pm.test('Reservation hidden', () => pm.expect(pm.response.json().wishes[0]).not.to.have.property('reservationStatus'));
+    pm.test('Own wish starts available', () => pm.expect(pm.response.json().wishes[0].reservationStatus).to.eql('AVAILABLE'));

@@ -1,0 +1,15 @@
+$kind: http-request
+description: ''
+url: '{{baseUrl}}/reservations'
+method: GET
+order: 8500
+auth:
+  type: bearer
+  credentials:
+    token: '{{giverToken}}'
+scripts:
+- type: afterResponse
+  code: |-
+    pm.test('Expected 200', () => pm.response.to.have.status(200));
+    pm.test('One booking, no duplicates', () => pm.expect(pm.response.json()).to.have.lengthOf(1));
+    pm.test('Recipient, event and group context', () => { const r=pm.response.json()[0]; pm.expect(r.wish.id).to.eql(pm.collectionVariables.get('wishId')); pm.expect(r.wish.recipientId).to.eql(pm.environment.get('ownerId')); pm.expect(r.wish.reservationStatus).to.eql('RESERVED_BY_ME'); pm.expect(r.event.id).to.eql(pm.collectionVariables.get('eventId')); pm.expect(r.group.id).to.eql(pm.collectionVariables.get('groupId')); pm.expect(r.reservedAt).to.be.a('string'); });

@@ -2,6 +2,9 @@ package cersei.giftservice.service;
 
 import cersei.giftservice.dto.GiftWishDto;
 import cersei.giftservice.dto.GiftWishSaveDto;
+import cersei.giftservice.dto.GiftReservationDto;
+import cersei.giftservice.dto.GiftEventDto;
+import cersei.giftservice.dto.GiftGroupDto;
 import cersei.giftservice.exception.GiftException;
 import cersei.giftservice.model.*;
 import cersei.giftservice.repository.*;
@@ -23,6 +26,20 @@ public class GiftWishServiceImpl implements GiftWishService {
     private final EventRecipientRepository recipientRepository;
     private final GiftReservationRepository reservationRepository;
     private final GiftAccess access;
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<GiftReservationDto> getMyReservations(UUID userId) {
+        return reservationRepository.findAllForGiver(userId).stream().map(row -> {
+            GiftEvent event = row.getEvent();
+            GiftGroup group = row.getGiftGroup();
+            return new GiftReservationDto(toDto(row.getWish(), "RESERVED_BY_ME"),
+                    new GiftEventDto(event.getId(), event.getGroupId(), event.getTitle(), event.getDescription(),
+                            event.getEventDate(), event.getCreatedAt()),
+                    new GiftGroupDto(group.getId(), group.getName(), group.getCreatedBy(), group.getCreatedAt()),
+                    row.getReservedAt());
+        }).toList();
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -56,7 +73,7 @@ public class GiftWishServiceImpl implements GiftWishService {
         GiftWish wish = lockWish(wishId, userId);
         requireRecipient(wish, userId);
         apply(wish, dto);
-        // Clear any booking on every edit, with no booking-dependent response.
+        // Editing changes the promised gift, so release any existing reservation.
         reservationRepository.findById(wishId).ifPresent(reservationRepository::delete);
         return toDto(wish, userId, null);
     }
@@ -116,11 +133,13 @@ public class GiftWishServiceImpl implements GiftWishService {
     }
 
     private GiftWishDto toDto(GiftWish wish, UUID userId, GiftReservation reservation) {
-        String status = null;
-        if (!wish.getRecipientId().equals(userId)) {
-            status = reservation == null ? "AVAILABLE"
-                    : reservation.getGiverId().equals(userId) ? "RESERVED_BY_ME" : "RESERVED";
-        }
+        String status = reservation == null ? "AVAILABLE"
+                : !wish.getRecipientId().equals(userId) && reservation.getGiverId().equals(userId)
+                    ? "RESERVED_BY_ME" : "RESERVED";
+        return toDto(wish, status);
+    }
+
+    private GiftWishDto toDto(GiftWish wish, String status) {
         return new GiftWishDto(wish.getId(), wish.getEventId(), wish.getRecipientId(), wish.getTitle(), wish.getUrl(),
                 wish.getPrice(), wish.getCurrency(), wish.getComment(), status);
     }

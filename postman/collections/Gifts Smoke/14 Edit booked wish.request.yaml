@@ -15,4 +15,4 @@ scripts:
 - type: afterResponse
   code: |-
     pm.test('Expected 200', () => pm.response.to.have.status(200));
-    pm.test('Booking remains hidden', () => pm.expect(pm.response.json()).not.to.have.property('reservationStatus'));
+    pm.test('Edit releases booking', () => pm.expect(pm.response.json().reservationStatus).to.eql('AVAILABLE'));

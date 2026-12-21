@@ -6,4 +6,5 @@ scripts:
 - type: afterResponse
   code: |-
     pm.test('Expected 200', () => pm.response.to.have.status(200));
-    pm.test('Recipient response unchanged', () => pm.expect(JSON.stringify(pm.response.json())).to.eql(pm.collectionVariables.get('recipientView')));
+    pm.test('Recipient sees reservation', () => pm.expect(pm.response.json().wishes[0].reservationStatus).to.eql('RESERVED'));
+    pm.test('Giver identity is hidden', () => { const body=JSON.stringify(pm.response.json()); pm.expect(body).not.to.include('giverId'); pm.expect(body).not.to.include(pm.environment.get('giverId')); });

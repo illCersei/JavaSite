@@ -1,0 +1,10 @@
+$kind: http-request
+description: 'Only your outgoing reservations in your current groups. Includes recipientId, wish, event, group and reservedAt.'
+url: '{{baseUrl}}/reservations'
+method: GET
+order: 26000
+scripts:
+- type: afterResponse
+  code: |-
+    pm.test('Expected 200', () => pm.response.to.have.status(200));
+    pm.test('Returns a list', () => pm.expect(pm.response.json()).to.be.an('array'));
